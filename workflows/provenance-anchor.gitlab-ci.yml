@@ -1,21 +1,25 @@
 # GitLab CI twin of workflows/provenance-anchor.yml.
 # Copy into an adopting repository and adjust the image/cache to local conventions.
 #
-# The recording key is released only to an approved run on a protected tag:
+# The recording key is released only to pipelines for protected tags. Set up once:
 #   - Settings > Repository > Protected tags: protect `v*`, allowed to create: Maintainers
 #   - Settings > CI/CD > Variables: ANCHOR_DEPLOYER_KEY, masked and protected
-#     (protected variables are passed only to pipelines for protected tags)
-#   - The job below is manual: a maintainer starts it from the tag pipeline, so a tag
-#     push alone does not write a record. On tiers with protected environments, also
-#     require approval for the `provenance-release` environment.
+#     (protected variables are passed only to pipelines for protected branches and tags)
+# Do both: with the variable protected but `v*` unprotected, this job gets no key and fails.
+# A tag pipeline runs the .gitlab-ci.yml from the tagged commit, so these settings, not
+# anything in this file, are what stop someone who cannot create `v*` tags from using the
+# key. On tiers with protected environments, approval can also be required for the
+# `provenance-release` environment.
 # Optional: GPA_NETWORKS.
 #
 # A release record is written once. If the tag is already recorded with a different tree,
-# `gpa anchor` refuses and this job fails: the tag has moved since release.
+# `gpa anchor` refuses and this job fails: the tag has moved since release. Whatever the
+# settings, a moved release is reported: either this job refuses, or, if someone who reaches
+# the key forces a second record, every verifier sees `superseded` and the first record.
 
 workflow:
   rules:
-    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_TAG =~ /^v/
 
 stages:
   - anchor
@@ -26,9 +30,7 @@ provenance-anchor:
   environment:
     name: provenance-release
   rules:
-    - if: $CI_COMMIT_TAG
-      when: manual
-      allow_failure: false
+    - if: $CI_COMMIT_TAG =~ /^v/
   before_script:
     - apt-get update && apt-get install -y curl ca-certificates git
     - |

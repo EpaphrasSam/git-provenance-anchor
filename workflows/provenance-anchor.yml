@@ -3,16 +3,26 @@
 #
 # Triggered only by tag pushes. Never runs the project's own build scripts.
 #
-# The recording key is held by a GitHub environment named `provenance-release`, so a tag
-# push alone cannot use it. Create the environment once (Settings > Environments) with:
-#   - Required reviewers: the maintainers who approve releases
-#   - Deployment branches and tags: selected tags only, pattern `v*`
-#   - Environment secret ANCHOR_DEPLOYER_KEY: a dedicated key allowlisted for the project's id
+# The recording key lives in a GitHub environment named `provenance-release`. Set up once:
+#   - Settings > Environments > provenance-release:
+#       Deployment branches and tags: selected, tag pattern `v*`
+#       Environment secret ANCHOR_DEPLOYER_KEY: a dedicated key allowlisted for the project's id
+#     Keep the key out of repository secrets. A repository secret reaches any workflow,
+#     including one an attacker commits with this `environment:` line removed.
+#   - Settings > Rules > Rulesets: a tag ruleset for `refs/tags/v*` that restricts creation,
+#     update and deletion, with only repository admins allowed to bypass. A tag push runs the
+#     workflow file from the tagged commit, so this ruleset, not anything in this file, is
+#     what stops someone with a non-admin push token (a bot, a collaborator, a deploy key)
+#     from creating or moving a release tag and reaching the key.
+#   - Optional: Required reviewers on the environment. Each release then waits for one
+#     approval, and someone who can create tags but cannot approve cannot use the key.
 # Optional repository variable:
 #   GPA_NETWORKS         — space-separated deployment names (default: bundled registries)
 #
 # A release record is written once. If the tag is already recorded with a different tree,
-# `gpa anchor` refuses and this job fails: the tag has moved since release.
+# `gpa anchor` refuses and this job fails: the tag has moved since release. Whatever the
+# settings, a moved release is reported: either this job refuses, or, if someone who reaches
+# the key forces a second record, every verifier sees `superseded` and the first record.
 #
 # Assumes the repository has a `.provenance-manifest.json` from `gpa init`.
 

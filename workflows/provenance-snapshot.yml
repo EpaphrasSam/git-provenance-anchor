@@ -6,10 +6,15 @@
 # in the event log. Optional: enable when release cadence is slow enough that
 # additional branch-state observations are useful (see evaluation/rq2-strategies.md).
 #
-# Uses the same `provenance-release` environment as provenance-anchor.yml, so each
-# scheduled run waits for a maintainer's approval before it can use ANCHOR_DEPLOYER_KEY.
-# The registry allowlist does not distinguish record kinds, so a key that a scheduled
-# job could use without approval could also write release records. Keep the gate.
+# Uses its own environment, `provenance-snapshot`, because scheduled runs come from the
+# default branch and the release environment admits only `v*` tags. Set it up once:
+#   Deployment branches and tags: selected, the default branch only
+#   Environment secret ANCHOR_DEPLOYER_KEY: the same allowlisted key
+# Trade-off: the registry allowlist does not distinguish record kinds, so enabling snapshots
+# makes the key reachable from the default branch, and anyone who can change that branch's
+# workflows could use it to record a new release. Existing release records are still written
+# once. Protect the default branch (see README, including enforce_admins) before enabling
+# this, or add required reviewers here and approve each weekly run.
 # Optional repository variables:
 #   GPA_NETWORKS         — space-separated deployment names (default: bundled registries)
 #   GPA_SNAPSHOT_REF     — branch to snapshot (default: repository default branch)
@@ -35,7 +40,7 @@ permissions:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
-    environment: provenance-release
+    environment: provenance-snapshot
     steps:
       - name: Resolve snapshot ref
         id: target

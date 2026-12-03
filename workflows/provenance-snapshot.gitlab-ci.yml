@@ -1,8 +1,11 @@
 # GitLab CI twin of workflows/provenance-snapshot.yml.
 # Copy into an adopting repository and adjust image/cache to local conventions.
-# Requires CI variable ANCHOR_DEPLOYER_KEY (masked, protected). The job is manual, like
-# provenance-anchor: the registry allowlist does not distinguish record kinds, so a key a
-# scheduled job could use unattended could also write release records.
+# Requires CI variable ANCHOR_DEPLOYER_KEY (masked, protected) and a protected default
+# branch, so the scheduled pipeline receives the key.
+# Trade-off: the registry allowlist does not distinguish record kinds, so enabling snapshots
+# makes the key reachable from the default branch, and anyone who can change that branch's
+# CI file could use it to record a new release. Existing release records are still written
+# once. Keep the default branch protected (Maintainers only) before enabling this.
 # Optional: GPA_NETWORKS, GPA_SNAPSHOT_REF (default: CI_DEFAULT_BRANCH).
 
 stages:
@@ -12,14 +15,10 @@ provenance-snapshot:
   stage: snapshot
   image: node:20-bookworm
   environment:
-    name: provenance-release
+    name: provenance-snapshot
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
-      when: manual
-      allow_failure: false
     - if: $CI_PIPELINE_SOURCE == "web"
-      when: manual
-      allow_failure: false
   before_script:
     - apt-get update && apt-get install -y git
   script:

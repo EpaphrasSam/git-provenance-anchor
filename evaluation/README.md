@@ -36,7 +36,7 @@ operator tooling, not just documentation of this deployment.
 | `deployed-bytecode.md` | The code at each recorded address is the compiled output of a named commit | `npm run verify:bytecode` |
 | `zksync-sepolia.md` | EraVM deployment, toolchain pins, and why its gas is a separate column | `npm run deploy:zksync-sepolia` |
 | `cross-platform-determinism.md` | The anchored tree hash is identical on Windows, Linux, a CI runner, and an independent reimplementation | `scripts/tree-hashes.sh` on each platform |
-| `ci-end-to-end.md` | A tag push anchors on-chain with no human in the loop (1.0.x template; 2.0.0 adds a reviewer approval, see `workflow-impact.md`) | push a `v*` tag; run URL recorded |
+| `ci-end-to-end.md` | A tag push anchors on-chain with no human in the loop (1.0.x template; the 2.0.0 default is the same, with optional reviewers, see `workflow-impact.md`) | push a `v*` tag; run URL recorded |
 | `tag-retargeting.md` | Force-moving an anchored tag is flagged as `moved` by `gpa reverify` | retarget locally, then `gpa reverify` |
 | `gas-and-cost.md` | Gas per operation, why anchoring with an SBOM costs ~20k more, and how these differ from the test-suite figures | `npm run evidence` |
 | `mainnet.md` | Live registries on Arbitrum One, OP Mainnet, and zkSync Era, with final dual-platform anchors and earlier smoke transactions identified by type | `gpa verify --tag v1.0.1 --ref v1.0.1 --network arbitrumOne --network opMainnet --network zkSyncEra` |

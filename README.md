@@ -74,8 +74,8 @@ to reproduce it. Full index in [`evaluation/README.md`](evaluation/README.md).
 - The anchored tree hash is identical on Windows, Linux, a CI runner, and an
   independent reimplementation — `evaluation/cross-platform-determinism.md`
 - A tag push anchors on-chain from GitHub Actions and GitLab CI —
-  `evaluation/ci-end-to-end.md` (recorded with 1.0.1, before the approval gate; 2.0.0 adds the
-  maintainer's approval described under Adopting)
+  `evaluation/ci-end-to-end.md` (recorded with 1.0.1; 2.0.0 keeps the key in a `v*`-only
+  environment, with optional reviewers, described under Adopting)
 - Gas per operation, measured on live deployments — `evaluation/gas-and-cost.md`
 - The code at each recorded address is the compiled output of a named commit —
   `evaluation/deployed-bytecode.md`
@@ -97,19 +97,25 @@ A failure means the deployment is not what you think it is.
    `gpa extras add <file> --reason "..." --source "..."`, then commit the manifest before tagging.
 3. Generate a **dedicated** key for CI, fund it on each target network, and authorise it with
    `gpa allowlist add <address>`. Never reuse a personal wallet.
-4. Keep that key behind a maintainer's approval. On GitHub, create an environment named
-   `provenance-release` with required reviewers, limited to `v*` tags, and store the key there as the
-   `ANCHOR_DEPLOYER_KEY` environment secret. On GitLab, protect `v*` tags and store the key as a
-   masked, protected variable; the job is manual. Optionally set a `GPA_NETWORKS` variable to
-   restrict which networks are anchored.
+4. Give the key only to release-tag runs, and decide who can create release tags. On GitHub,
+   create an environment named `provenance-release` limited to `v*` tags, store the key there as the
+   `ANCHOR_DEPLOYER_KEY` environment secret (not a repository secret), and add a tag ruleset on
+   `refs/tags/v*` that only repository admins can bypass. Required reviewers on the environment
+   are optional: each release then waits for one approval. On GitLab, protect `v*` tags (Maintainers
+   only) and store the key as a masked, protected variable. Optionally set a `GPA_NETWORKS`
+   variable to restrict which networks are anchored.
 5. Copy `workflows/provenance-anchor.yml` to `.github/workflows/`, add a CODEOWNERS entry for it,
    and protect the branch — **including `enforce_admins`**, see below.
 6. Optionally copy `workflows/provenance-reverify.yml` (daily, read-only; on by default in the
    RQ2 recommendation) and, if release cadence is slow, `workflows/provenance-snapshot.yml`
    (weekly `KIND_SNAPSHOT` of the default branch). GitLab twins live beside them.
 
-Pushing a `v*` tag then starts the recording job, which writes the record once a maintainer approves
-it. An attacker who can push tags but cannot approve the run cannot use the key.
+Pushing a `v*` tag then starts the recording job, which writes the record. These settings matter
+because a tag push runs the workflow file from the tagged commit: anyone who can create a `v*` tag
+can bring their own workflow and reach the key, so the protection has to sit in the platform's
+settings, not in the file. Moving a release that is already recorded is different. The recording
+command refuses to rewrite the record, and a forced rewrite shows as `superseded`, whatever the
+settings.
 
 ### Protect the workflow properly
 

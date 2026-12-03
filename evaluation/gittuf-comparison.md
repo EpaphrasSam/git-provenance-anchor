@@ -47,14 +47,14 @@ where relevant, `gpa verify` (one tag or one archive).
 | S6 | Repository replaced, attacker sets up their own gittuf root | passes | flags both tags as moved |
 | S6b | As S6, and the manifest points at a new project the attacker records | not applicable | passes with the attacker's manifest; flags with the project ID the user already had |
 | S7 | Unauthorised commit pushed to `main`, no release involved | flags | not checked (branches are out of scope) |
-| S8 | New release tag `v3.0.0` created on a malicious commit with a push token | flags | `reverify` passes (nothing recorded to compare); `verify v3.0.0` fails (no record) |
+| S8 | New release tag `v3.0.0` created on a malicious commit with a push token, no recording job run | flags | `reverify` passes (nothing recorded to compare); `verify v3.0.0` fails (no record). See Limits for what changes when CI records it |
 
 ### Release-record scenarios
 
 | # | Scenario | Result |
 | --- | --- | --- |
-| S9 | Tag moved with a stolen push token; the tag push triggers the recording job | `gpa anchor` refuses ("already recorded with a different tree"); the record is unchanged; consumer flags `moved` |
-| S9b | As S9, and the record is forced with `--allow-rerecord` | Consumer gets `superseded`, with the first tree shown. The genuine release, checked from an earlier copy, also gets `superseded`, matching the first record |
+| S9 | Tag moved with a stolen push token; the tag push triggers the recording job, which is the genuine one | `gpa anchor` refuses ("already recorded with a different tree"); the record is unchanged; consumer flags `moved` |
+| S9b | As S9, and the record is forced with `--allow-rerecord`, as an attacker who brings their own workflow on the tagged commit and reaches the key would do | Consumer gets `superseded`, with the first tree shown. The genuine release, checked from an earlier copy, also gets `superseded`, matching the first record |
 | S10 | Maintainer keeps a major tag `v2` that follows `v2.x.y` and re-records it on purpose | Without `--allow-moved v2`: `superseded`. With it: passes, history still printed |
 | S11 | Recording job re-runs on an unchanged tag | "already recorded with this tree; skipping". No second transaction |
 
@@ -92,14 +92,21 @@ The two systems differ where the repository itself can no longer be trusted:
   already holds the project ID, from an earlier clone, a package registry entry
   or the project's documentation.
 - **S8.** A tag that was never recorded has nothing to compare against. `gpa
-  verify` fails on it, and `reverify` does not list it.
+  verify` fails on it, and `reverify` does not list it. The bench runs no CI, so
+  nothing records the new tag. With the template installed, pushing a `v*` tag
+  starts the recording job, and the job records it. The attacker's release then
+  verifies, as in S5c, unless the platform stops them creating `v*` tags (a
+  GitHub tag ruleset or GitLab protected tags) or a reviewer rejects the run.
+  These settings sit outside the workflow file on purpose: a tag push runs the
+  workflow file from the tagged commit, so a check inside the file can be
+  removed by whoever makes the tag.
 - **The recording job.** S9 relies on the recording job refusing to rewrite a
   record. A workflow edited to pass `--allow-rerecord` (S9b), or a stolen key used
   directly, can still write a second record. The record then shows as
-  `superseded`, so the change is visible, but it is not prevented. The approval
-  environment on the recording job and branch protection on the workflow file
-  are what stand in the way of that; `workflow-tamper-protection.md` covers the
-  second.
+  `superseded`, so the change is visible, but it is not prevented. Keeping the
+  key as an environment secret for `v*` tags only, limiting who can create `v*`
+  tags, and protecting the branch holding the workflow are what stand in the way
+  of that; `workflow-tamper-protection.md` covers the last.
 - **One bench.** This is a single-case mechanism experiment on one repository.
   It shows what each design detects, not how often each attack happens.
 

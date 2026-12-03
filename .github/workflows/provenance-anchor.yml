@@ -20,8 +20,9 @@ concurrency:
 jobs:
   anchor:
     runs-on: ubuntu-latest
-    # Approval gate for the recording key; add required reviewers to this
-    # environment in Settings > Environments.
+    # The key is an environment secret, given only to runs for `v*` tags. A manual run
+    # must be started from the tag ("Use workflow from"), not from a branch. Required
+    # reviewers on the environment are optional.
     environment: provenance-release
     steps:
       - name: Resolve target tag

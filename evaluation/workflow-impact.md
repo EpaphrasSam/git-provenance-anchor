@@ -18,21 +18,25 @@ The line counts below are from the 2.0.0 templates.
 | --- | --- |
 | New files a project must add | 2 (one workflow file, one manifest) |
 | Existing project files that must change | 0 |
-| GitHub Actions anchor template | 63 nonblank, non-comment lines; 80 nonblank lines |
-| GitLab CI anchor template | 36 nonblank, non-comment lines; 50 nonblank lines |
+| GitHub Actions anchor template | 63 nonblank, non-comment lines; 90 nonblank lines |
+| GitLab CI anchor template | 34 nonblank, non-comment lines; 52 nonblank lines |
 | Lines of manifest for a project with no build extras | 7 |
-| Protected environment | 1 (`provenance-release`), holding the recording key, with required reviewers and a `v*` tag rule |
-| Secrets required | 1 (`ANCHOR_DEPLOYER_KEY`), stored on the environment rather than the repository |
+| One-time platform settings, GitHub | 1 environment (`provenance-release`, `v*` tags only) holding the key as an environment secret; 1 tag ruleset on `refs/tags/v*` that only repository admins bypass. Required reviewers optional |
+| One-time platform settings, GitLab | `v*` protected tags (Maintainers only); the key as a masked, protected variable |
+| Secrets required | 1 (`ANCHOR_DEPLOYER_KEY`), on the environment rather than the repository |
 | Repository variables required | 1 (`GPA_NETWORKS`) |
 | One-time registry transactions | 2 per network (`registerProject`, `allowlistAdd`); 6 for the evaluated three-network configuration |
 | Funding or bridging | Separate operation per network where the submitting account needs funds; not included in the registry count |
-| Time from tag push to verified anchor | 49 s on this repository, of which ~12 s is submission to three chains, measured on the 1.0.x template without a reviewer. With the reviewer rule, add the time until someone approves. Not constant: see below |
+| Time from tag push to verified anchor | 49 s on this repository, of which ~12 s is submission to three chains, measured on the 1.0.x template. The 2.0.0 default adds no wait; with optional reviewers, add the time until someone approves. Not constant: see below |
 
 The optional GitHub templates contain 55 nonblank, non-comment lines for weekly
 snapshots and 25 for daily re-verification, plus one snapshot variable
-(`GPA_SNAPSHOT_REF`). Their GitLab twins contain 25 and 13. The snapshot job
-uses the same environment, because the registry allowlist does not separate
-record kinds: a key that can write snapshots can also write release records.
+(`GPA_SNAPSHOT_REF`). Their GitLab twins contain 21 and 13. Snapshots run from
+the default branch, so they use a second environment (`provenance-snapshot`,
+default branch only) holding the same key. The registry allowlist does not
+separate record kinds, so turning snapshots on makes the key reachable from the
+default branch. That branch then needs the protection in
+`workflow-tamper-protection.md`.
 Neither mechanism is required.
 
 ## What is fixed and what varies
@@ -77,8 +81,8 @@ Adoption adds one more alongside them and leaves the rest untouched.
 
 | Measure | Result |
 | --- | --- |
-| New manual steps per release | 1: a reviewer approves the recording job in the `provenance-release` environment. The job itself triggers on tag push. A project can drop the reviewer rule and return to 0, at the cost of the key being usable by any tag push |
-| Must a release wait for anchor confirmation? | No. Anchoring runs alongside the release and blocks nothing. The record is written once the reviewer approves |
+| New manual steps per release | 0. The job triggers on tag push. With optional required reviewers on GitHub, 1 approval per release |
+| Must a release wait for anchor confirmation? | No. Anchoring runs alongside the release and blocks nothing |
 | Re-runs of the recording job | No extra transaction when the tag is unchanged; refused when the tag has moved |
 | Noise burden | Not established end to end. Precise manifests cleared all added paths in two published tarballs, but legitimate omissions remained |
 
@@ -104,7 +108,7 @@ report adoption difficulty rather than a line count.
 What their respondents found hard was making an existing build reproducible, which
 means changing how a project builds. Nothing here asks that. A project keeps its
 build exactly as it is, adds a workflow that does not touch it, and declares any
-files its build legitimately adds. The starting point is two files, one protected environment and two
+files its build legitimately adds. The starting point is two files, a few one-time platform settings and two
 one-off registry transactions per network, which is six registry transactions for
 the evaluated three-network configuration. Funding or bridging is separate where
 needed. The manifest grows when a project has generated extras.
