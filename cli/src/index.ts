@@ -4,6 +4,7 @@ import * as path from "path";
 import * as dotenv from "dotenv";
 import { ethers } from "ethers";
 import {
+  fetchAnchor,
   findRepoRoot,
   getWriteContract,
   KIND_SNAPSHOT,
@@ -15,6 +16,8 @@ import {
   resolveNetworks,
 } from "./lib/chain";
 import { hashArtifact, hashGitRef, treeHashToBytes32 } from "./lib/git-tree";
+import * as crypto from "crypto";
+import * as fs from "fs";
 import { toJson } from "./lib/json";
 import { gitTreeHash } from "./lib/git-exec";
 import { submitWithNonceRetry } from "./lib/nonce-retry";
@@ -33,7 +36,7 @@ const program = new Command();
 program
   .name("gpa")
   .description("Git Provenance Anchor verifier and maintainer CLI")
-  .version("1.0.1");
+  .version("2.0.0");
 
 program
   .command("tree-hash")
@@ -89,7 +92,7 @@ program
     const projectId = opts.projectId ?? ethers.id(label);
     const deployments = loadDeployments(findRepoRoot(root));
     const manifest: ProvenanceManifest = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       projectId,
       label,
       networks: [...deployments.keys()],
@@ -114,6 +117,15 @@ program
     acc.push(v);
     return acc;
   }, [] as string[])
+  .option(
+    "--allow-moved <glob>",
+    "Accept re-recorded records for tags meant to move, e.g. v1 (repeatable)",
+    (v, acc: string[]) => {
+      acc.push(v);
+      return acc;
+    },
+    [] as string[]
+  )
   .option("--json", "Print JSON report", false)
   .action(
     async (
@@ -126,6 +138,7 @@ program
         manifest?: string;
         sbom?: string;
         network: string[];
+        allowMoved: string[];
         json?: boolean;
       }
     ) => {
@@ -151,6 +164,7 @@ program
         manifest,
         sbomPath: opts.sbom ? path.resolve(opts.sbom) : undefined,
         networks: opts.network.length > 0 ? opts.network : networksFromEnv(),
+        allowMoved: opts.allowMoved,
       });
       if (opts.json) {
         console.log(toJson(report));
@@ -164,8 +178,11 @@ program
           console.log(`sbom sha256: ${report.computedSbomHash}`);
         }
         if (report.usedExtras.length > 0) {
-          console.log(`extras used (${report.usedExtras.length}):`);
-          for (const e of report.usedExtras) console.log(`  ${e}`);
+          console.log(`declared files used (${report.usedExtras.length}, manifest from ${report.manifestSource}):`);
+          for (const e of report.usedExtras) {
+            const d = report.extraDigests.find((x) => x.path === e);
+            console.log(`  ${e}${d ? (d.ok ? " digest ok" : " DIGEST MISMATCH") : " (not content-checked)"}`);
+          }
         }
         if (report.lfsPointers.length > 0) {
           console.log(`lfs pointers (uncovered):`);
@@ -183,10 +200,16 @@ program
                 : "") +
               ` tree=${n.anchor.treeHash}`
           );
+          if (n.history) {
+            console.log(
+              `  history: ${n.history.revisions} revisions; first=${n.history.firstTreeHash} latest=${n.history.latestTreeHash}` +
+                (n.matchesFirst === null ? "" : ` matchesFirst=${n.matchesFirst}`)
+            );
+          }
         }
         console.log(report.message);
       }
-      if (report.status === "fail") process.exitCode = 1;
+      if (report.status === "fail" || report.status === "superseded") process.exitCode = 1;
     }
   );
 
@@ -199,12 +222,22 @@ program
     acc.push(v);
     return acc;
   }, [] as string[])
+  .option(
+    "--allow-moved <glob>",
+    "Accept re-recorded records for tags meant to move, e.g. v1 (repeatable)",
+    (v, acc: string[]) => {
+      acc.push(v);
+      return acc;
+    },
+    [] as string[]
+  )
   .option("--json", "Print JSON report", false)
   .action(
     async (opts: {
       project?: string;
       repo: string;
       network: string[];
+      allowMoved: string[];
       json?: boolean;
     }) => {
       const gitRepo = path.resolve(opts.repo);
@@ -219,6 +252,7 @@ program
         gitRepo,
         projectId,
         networks: opts.network.length > 0 ? opts.network : networksFromEnv(),
+        allowMoved: opts.allowMoved,
         listAnchors: async (network) =>
           listAnchorsFromEvents(repoRoot, network, projectId),
       });
@@ -231,6 +265,7 @@ program
             `${item.network} ${item.kind === KIND_TAG ? "TAG" : "SNAPSHOT"} ${item.ref}: ${item.status}` +
               (item.currentTreeHash ? ` current=${item.currentTreeHash}` : "") +
               (item.anchoredTreeHash ? ` anchored=${item.anchoredTreeHash}` : "") +
+              (item.firstTreeHash ? ` first=${item.firstTreeHash}` : "") +
               (item.detail ? ` (${item.detail})` : "")
           );
         }
@@ -320,6 +355,11 @@ program
   .option("--repo <path>", "Git repository used to read the tree hash", ".")
   .option("--sbom-hash <hash>", "Optional bytes32 SBOM hash", ethers.ZeroHash)
   .option("--tree-hash <hash>", "Override tree hash hex (default: git rev-parse)")
+  .option(
+    "--allow-rerecord",
+    "Write a new revision even if this tag is already recorded with a different tree",
+    false
+  )
   .option("--network <name>", "Network (repeatable)", (v, acc: string[]) => {
     acc.push(v);
     return acc;
@@ -334,6 +374,7 @@ program
       sbomHash: string;
       treeHash?: string;
       network: string[];
+      allowRerecord?: boolean;
     }) => {
       const root = findRepoRoot();
       const gitRepo = path.resolve(opts.repo);
@@ -365,7 +406,32 @@ program
       console.log(`tree=${treeHex}`);
       console.log(`bytes32=${treeBytes32}`);
 
+      // A release record is written once. If the tag is already recorded with a different
+      // tree, the tag has moved since release: refuse, so CI does not overwrite the record
+      // that reveals the move. Snapshots are meant to move and are always written.
+      const toWrite: string[] = [];
       for (const network of networks) {
+        if (kind !== KIND_TAG) {
+          toWrite.push(network);
+          continue;
+        }
+        const existing = await fetchAnchor(root, network, projectId, kind, ref);
+        if (!existing.present) {
+          toWrite.push(network);
+        } else if (existing.treeHash.toLowerCase() === treeBytes32.toLowerCase()) {
+          console.log(`${network}: ${ref} is already recorded with this tree (rev=${existing.revision}); skipping`);
+        } else if (opts.allowRerecord) {
+          toWrite.push(network);
+        } else {
+          throw new Error(
+            `${network}: ${ref} is already recorded with a different tree ` +
+              `(recorded ${existing.treeHash}, now ${treeBytes32}). The tag has moved since release; ` +
+              `refusing to overwrite the record. Pass --allow-rerecord only for a deliberate re-release.`
+          );
+        }
+      }
+
+      for (const network of toWrite) {
         const { contract, wallet, deployment } = await getWriteContract(root, network);
         console.log(`anchoring on ${network} (${deployment.address})...`);
         const tx = await submitWithNonceRetry(
@@ -386,8 +452,9 @@ program
     acc.push(v);
     return acc;
   }, [] as string[])
+  .option("--all", "List every revision of every record, not only the latest", false)
   .option("--json", "Print JSON", false)
-  .action(async (opts: { project?: string; network: string[]; json?: boolean }) => {
+  .action(async (opts: { project?: string; network: string[]; all?: boolean; json?: boolean }) => {
     const root = findRepoRoot();
     const manifest = tryLoadManifest(process.cwd()) ?? tryLoadManifest(root);
     const projectId = opts.project ?? manifest?.projectId;
@@ -396,17 +463,61 @@ program
     const all = [];
     for (const network of networks) {
       const events = await listAnchorsFromEvents(root, network, projectId);
-      all.push(...latestAnchors(events));
+      all.push(
+        ...(opts.all
+          ? [...events].sort((a, b) => a.ref.localeCompare(b.ref) || a.kind - b.kind || a.revision - b.revision)
+          : latestAnchors(events))
+      );
     }
     if (opts.json) {
       console.log(toJson(all));
     } else {
       for (const a of all) {
         console.log(
-          `${a.network} ${a.kind === KIND_TAG ? "TAG" : "SNAPSHOT"} ${a.ref} rev=${a.revision} tree=${a.treeHash}`
+          `${a.network} ${a.kind === KIND_TAG ? "TAG" : "SNAPSHOT"} ${a.ref} rev=${a.revision} tree=${a.treeHash}` +
+            (opts.all ? ` block=${a.blockNumber} tx=${a.transactionHash}` : "")
         );
       }
     }
+  });
+
+const extras = program.command("extras").description("Manage generated files declared in the manifest");
+
+extras
+  .command("add")
+  .description("Declare generated files and record their SHA-256 digests (manifest schema 2)")
+  .argument("<files...>", "Generated files, relative to the repository root")
+  .requiredOption("--reason <text>", "Why these files appear in release artifacts")
+  .requiredOption("--source <text>", "What generates them")
+  .action((files: string[], opts: { reason: string; source: string }) => {
+    const root = process.cwd();
+    const manifest = tryLoadManifest(root);
+    if (!manifest) throw new Error("No .provenance-manifest.json here (run gpa init first)");
+    if (manifest.schemaVersion === 1 && (manifest.extras ?? []).length > 0) {
+      throw new Error(
+        "This schema 1 manifest declares paths without digests. Replace them with files added by " +
+          "this command (schema 2 accepts single files only, no globs)."
+      );
+    }
+    const next: ProvenanceManifest = { ...manifest, schemaVersion: 2, extras: [...(manifest.extras ?? [])] };
+    for (const file of files) {
+      const rel = path.relative(root, path.resolve(root, file)).split(path.sep).join("/");
+      if (rel.startsWith("..") || /[*?[\]{}]/.test(rel)) {
+        throw new Error(`${file}: declare single files inside the repository, without globs`);
+      }
+      const abs = path.join(root, rel);
+      if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+        throw new Error(`${file}: not a regular file (generate it first, then declare it)`);
+      }
+      const sha256 = crypto.createHash("sha256").update(fs.readFileSync(abs)).digest("hex");
+      const entry = { path: rel, reason: opts.reason, source: opts.source, sha256 };
+      const at = next.extras!.findIndex((e) => e.path === rel);
+      if (at >= 0) next.extras![at] = entry;
+      else next.extras!.push(entry);
+      console.log(`${rel} sha256=${sha256}`);
+    }
+    const written = writeManifest(root, next);
+    console.log(`Wrote ${written} (commit it before tagging the release)`);
   });
 
 async function main(): Promise<void> {

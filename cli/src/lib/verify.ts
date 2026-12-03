@@ -1,5 +1,7 @@
 import * as crypto from "crypto";
 import * as fs from "fs";
+import * as path from "path";
+import micromatch from "micromatch";
 import {
   bytes32ToTreeHashHex,
   hashArtifact,
@@ -8,14 +10,46 @@ import {
   type TreeHashResult,
 } from "./git-tree";
 import {
+  MANIFEST_FILE,
+  loadManifest,
   resolveExtraPaths,
   tryLoadManifest,
   type ProvenanceManifest,
 } from "./manifest";
-import { fetchAnchor, KIND_TAG, loadDeployments, type AnchorView } from "./chain";
+import {
+  fetchAnchor,
+  KIND_TAG,
+  listAnchorsFromEvents,
+  loadDeployments,
+  type AnchorView,
+} from "./chain";
 import { gitTreeHash } from "./git-exec";
 
-export type VerifyStatus = "pass" | "pass_with_extras" | "fail";
+/**
+ * Verification outcomes.
+ *
+ * - pass: the artifact's tree hash equals the release record on every configured network.
+ * - pass_with_extras: it matches after removing declared generated files, and every
+ *   declared file matched its recorded SHA-256 digest (manifest schema 2).
+ * - pass_with_unchecked_extras: it matches after removing declared paths from a schema 1
+ *   manifest, which records no digests, so those paths were not content-checked.
+ * - superseded: the release record was written more than once (revision > 1) and the
+ *   verifier did not allow that tag to move. The report shows the first and latest records.
+ * - fail: anything else (content mismatch, missing record, networks disagree, SBOM mismatch,
+ *   a declared file that does not match its digest).
+ */
+export type VerifyStatus =
+  | "pass"
+  | "pass_with_extras"
+  | "pass_with_unchecked_extras"
+  | "superseded"
+  | "fail";
+
+export interface RecordHistory {
+  revisions: number;
+  firstTreeHash: string;
+  latestTreeHash: string;
+}
 
 export interface NetworkAnchorResult {
   network: string;
@@ -24,6 +58,17 @@ export interface NetworkAnchorResult {
   anchor: AnchorView;
   matchesComputed: boolean | null;
   matchesSbom: boolean | null;
+  /** Present only when the record has more than one revision. */
+  history: RecordHistory | null;
+  /** Whether the artifact matches the first revision, when the record has more than one. */
+  matchesFirst: boolean | null;
+}
+
+export interface ExtraDigestCheck {
+  path: string;
+  expected: string;
+  actual: string | null;
+  ok: boolean;
 }
 
 export interface VerifyReport {
@@ -35,9 +80,33 @@ export interface VerifyReport {
   sbomPath: string | null;
   computedSbomHash: string | null;
   usedExtras: string[];
+  extraDigests: ExtraDigestCheck[];
+  manifestSource: "artifact" | "local" | "none";
   lfsPointers: string[];
   networks: NetworkAnchorResult[];
+  superseded: boolean;
+  allowedMove: boolean;
   message: string;
+}
+
+export type HistoryLister = (
+  network: string,
+  ref: string
+) => Promise<Array<{ revision: number; treeHash: string }>>;
+
+export function isMoveAllowed(tag: string, allowMoved: string[] | undefined): boolean {
+  if (!allowMoved || allowMoved.length === 0) return false;
+  return micromatch.isMatch(tag, allowMoved);
+}
+
+function sha256File(filePath: string): string | null {
+  try {
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile()) return null;
+    return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+  } catch {
+    return null;
+  }
 }
 
 export async function verifyArtifact(options: {
@@ -50,7 +119,10 @@ export async function verifyArtifact(options: {
   manifest?: ProvenanceManifest | null;
   networks?: string[];
   sbomPath?: string;
+  /** Tag globs the verifier accepts as deliberately movable (for example "v1"). */
+  allowMoved?: string[];
   fetchAnchor?: typeof fetchAnchor;
+  listHistory?: HistoryLister;
 }): Promise<VerifyReport> {
   const manifest =
     options.manifest === undefined
@@ -75,9 +147,24 @@ export async function verifyArtifact(options: {
     ? await hashGitRef(options.gitRepo ?? options.repoRoot, options.gitRef)
     : await hashArtifact(options.artifact!);
   try {
-    const excludeResolved = resolveExtraPaths(full.paths, manifest?.extras);
+    // The manifest that travels inside an artifact is part of the recorded tree, so once the
+    // tree matches, its declarations (and their digests) are authenticated by the record.
+    // A manifest supplied by the verifier is only a fallback for artifacts without one.
+    let extrasManifest: ProvenanceManifest | null = manifest ?? null;
+    let manifestSource: VerifyReport["manifestSource"] = manifest ? "local" : "none";
+    const contentRoot = "contentRoot" in full ? (full as { contentRoot: string }).contentRoot : null;
+    if (contentRoot && full.paths.includes(MANIFEST_FILE)) {
+      extrasManifest = loadManifest(path.join(contentRoot, MANIFEST_FILE));
+      manifestSource = "artifact";
+    }
+    if (extrasManifest?.extras?.some((e) => e.path.replace(/\\/g, "/") === MANIFEST_FILE)) {
+      throw new Error(`${MANIFEST_FILE} cannot be declared as a generated file`);
+    }
+
+    const excludeResolved = resolveExtraPaths(full.paths, extrasManifest?.extras);
     let computed: TreeHashResult = full;
     let usedExtras: string[] = [];
+    let extraDigests: ExtraDigestCheck[] = [];
 
     const fullBytes32 = treeHashToBytes32(full.treeHashHex);
 
@@ -99,24 +186,82 @@ export async function verifyArtifact(options: {
         matchesSbom: anchor.present && computedSbomHash !== null
           ? anchor.sbomHash.toLowerCase() === computedSbomHash
           : null,
+        history: null,
+        matchesFirst: null,
       });
     }
 
+    // Records written more than once: read their history so the first record is visible.
+    const listHistory: HistoryLister =
+      options.listHistory ??
+      (async (network, ref) =>
+        (await listAnchorsFromEvents(options.repoRoot, network, options.projectId))
+          .filter((e) => e.kind === KIND_TAG && e.ref === ref)
+          .map((e) => ({ revision: e.revision, treeHash: e.treeHash })));
+    for (const n of networkResults) {
+      if (!n.anchor.present || n.anchor.revision <= 1) continue;
+      const events = await listHistory(n.network, options.tag);
+      const first = events.find((e) => e.revision === 1);
+      n.history = {
+        revisions: n.anchor.revision,
+        firstTreeHash: first ? bytes32ToTreeHashHex(first.treeHash) : "",
+        latestTreeHash: bytes32ToTreeHashHex(n.anchor.treeHash),
+      };
+    }
+    const allowedMove = isMoveAllowed(options.tag, options.allowMoved);
+    const superseded = networkResults.some((n) => n.history !== null) && !allowedMove;
+
+    const base = {
+      projectId: options.projectId,
+      tag: options.tag,
+      sbomPath: resolvedSbomPath,
+      computedSbomHash,
+      manifestSource,
+      lfsPointers: full.lfsPointers,
+      networks: networkResults,
+      superseded,
+      allowedMove,
+    };
+
+    const finish = (report: Omit<VerifyReport, keyof typeof base> & Partial<VerifyReport>): VerifyReport => {
+      const out: VerifyReport = { ...base, ...report } as VerifyReport;
+      if (!superseded) {
+        if (allowedMove && networkResults.some((n) => n.history !== null) && out.status !== "fail") {
+          out.message += `; ${options.tag} was re-recorded and is accepted as movable (--allow-moved)`;
+        }
+        return out;
+      }
+      for (const n of networkResults) {
+        if (n.history && n.history.firstTreeHash) {
+          n.matchesFirst = n.history.firstTreeHash === out.computedTreeHash;
+        }
+      }
+      const withHistory = networkResults.filter((n) => n.history !== null);
+      const revisions = Math.max(...withHistory.map((n) => n.history!.revisions));
+      const matchesFirst = withHistory.every((n) => n.matchesFirst === true);
+      const matchesLatest = withHistory.every((n) => n.matchesComputed === true);
+      const where = matchesFirst
+        ? "the artifact matches the first record, and later revisions differ"
+        : matchesLatest
+          ? "the artifact matches only a later revision, not the first record"
+          : "the artifact matches neither the first nor the latest record";
+      out.status = "superseded";
+      out.message =
+        `The release record for ${options.tag} was written ${revisions} times on ` +
+        `${withHistory.map((n) => n.network).join(", ")}; ${where}`;
+      return out;
+    };
+
     const present = networkResults.filter((n) => n.anchor.present);
     if (present.length === 0) {
-      return {
+      return finish({
         status: "fail",
-        projectId: options.projectId,
-        tag: options.tag,
         computedTreeHash: full.treeHashHex,
         computedBytes32: fullBytes32,
-        sbomPath: resolvedSbomPath,
-        computedSbomHash,
         usedExtras: [],
-        lfsPointers: full.lfsPointers,
-        networks: networkResults,
+        extraDigests: [],
         message: `No anchor found for tag ${options.tag} on any network`,
-      };
+      });
     }
 
     const expectedHexes = new Set(
@@ -126,7 +271,7 @@ export async function verifyArtifact(options: {
     const sbomMismatch = present.filter((n) => n.matchesSbom === false);
 
     const matchFull = expectedHexes.has(full.treeHashHex);
-    if (matchFull) {
+    if (matchFull || (superseded && excludeResolved.matched.length === 0)) {
       for (const n of networkResults) {
         if (n.anchor.present) {
           n.matchesComputed =
@@ -136,29 +281,26 @@ export async function verifyArtifact(options: {
       const disagree = present.some(
         (n) => bytes32ToTreeHashHex(n.anchor.treeHash) !== full.treeHashHex
       );
-      return {
-        status: disagree || missing.length > 0 || sbomMismatch.length > 0 ? "fail" : "pass",
-        projectId: options.projectId,
-        tag: options.tag,
+      return finish({
+        status: !matchFull || disagree || missing.length > 0 || sbomMismatch.length > 0 ? "fail" : "pass",
         computedTreeHash: full.treeHashHex,
         computedBytes32: fullBytes32,
-        sbomPath: resolvedSbomPath,
-        computedSbomHash,
         usedExtras: [],
-        lfsPointers: full.lfsPointers,
-        networks: networkResults,
-        message: verificationMessage({
-          disagree,
-          missing,
-          sbomMismatch,
-          success: "Artifact tree hash matches the on-chain anchor",
-        }),
-      };
+        extraDigests: [],
+        message: matchFull
+          ? verificationMessage({
+              disagree,
+              missing,
+              sbomMismatch,
+              success: "Artifact tree hash matches the on-chain anchor",
+            })
+          : "Artifact tree hash does not match the latest on-chain anchor",
+      });
     }
 
     if (excludeResolved.matched.length > 0) {
       const exclude = new Set(excludeResolved.matched);
-      for (const extra of manifest?.extras ?? []) {
+      for (const extra of extrasManifest?.extras ?? []) {
         const p = extra.path.replace(/\\/g, "/").replace(/\/\*\*$/, "").replace(/\*$/, "");
         if (p && !/[$*?[\]{}]/.test(extra.path)) {
           exclude.add(p);
@@ -182,47 +324,65 @@ export async function verifyArtifact(options: {
       }
     }
 
-    if (matchStripped) {
+    // Digests only mean something once the stripped tree, which contains the manifest, has
+    // matched a record: the record is what authenticates the manifest that holds them.
+    const firstMatches = superseded &&
+      networkResults.some((n) => n.history?.firstTreeHash === computed.treeHashHex);
+    if ((matchStripped || firstMatches) && usedExtras.length > 0 && extrasManifest?.schemaVersion === 2 && contentRoot) {
+      const declared = new Map(
+        (extrasManifest.extras ?? []).map((e) => [e.path.replace(/\\/g, "/"), e.sha256 ?? ""])
+      );
+      extraDigests = usedExtras.map((p) => {
+        const expected = (declared.get(p) ?? "").toLowerCase();
+        const actual = sha256File(path.join(contentRoot, p));
+        return { path: p, expected, actual, ok: expected !== "" && actual === expected };
+      });
+    }
+
+    if (matchStripped || firstMatches) {
       const disagree = present.some(
         (n) => bytes32ToTreeHashHex(n.anchor.treeHash) !== computed.treeHashHex
       );
-      return {
-        status:
-          disagree || missing.length > 0 || sbomMismatch.length > 0
-            ? "fail"
-            : "pass_with_extras",
-        projectId: options.projectId,
-        tag: options.tag,
+      const badDigests = extraDigests.filter((d) => !d.ok);
+      const unchecked = usedExtras.length > 0 && extrasManifest?.schemaVersion !== 2;
+      const failed = !matchStripped || disagree || missing.length > 0 || sbomMismatch.length > 0 || badDigests.length > 0;
+      const status: VerifyStatus = failed
+        ? "fail"
+        : unchecked
+          ? "pass_with_unchecked_extras"
+          : "pass_with_extras";
+      const failures = badDigests.map((d) =>
+        d.actual === null
+          ? `Declared file ${d.path} is not a regular file`
+          : `Declared file ${d.path} does not match its recorded digest`
+      );
+      const summary = verificationMessage({
+        disagree,
+        missing,
+        sbomMismatch,
+        success: unchecked
+          ? `Artifact matches after allowing ${usedExtras.length} declared path(s); a schema 1 manifest records no digests, so their contents were not checked`
+          : `Artifact matches after allowing ${usedExtras.length} declared file(s), each matching its recorded digest`,
+      });
+      return finish({
+        status,
         computedTreeHash: computed.treeHashHex,
         computedBytes32: treeHashToBytes32(computed.treeHashHex),
-        sbomPath: resolvedSbomPath,
-        computedSbomHash,
         usedExtras,
-        lfsPointers: full.lfsPointers,
-        networks: networkResults,
-        message: verificationMessage({
-          disagree,
-          missing,
-          sbomMismatch,
-          success: `Artifact matches after allowing ${usedExtras.length} declared extra path(s)`,
-        }),
-      };
+        extraDigests,
+        message: failures.length > 0 ? failures.join("; ") : summary,
+      });
     }
 
-    return {
+    return finish({
       status: "fail",
-      projectId: options.projectId,
-      tag: options.tag,
       computedTreeHash: computed.treeHashHex,
       computedBytes32: treeHashToBytes32(computed.treeHashHex),
-      sbomPath: resolvedSbomPath,
-      computedSbomHash,
       usedExtras,
-      lfsPointers: full.lfsPointers,
-      networks: networkResults,
+      extraDigests,
       message:
         "Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)",
-    };
+    });
   } finally {
     if (full.cleanup) await full.cleanup();
   }
@@ -251,8 +411,11 @@ export interface ReverifyItem {
   ref: string;
   anchoredTreeHash: string;
   currentTreeHash: string | null;
-  status: "ok" | "moved" | "missing_ref" | "missing_anchor" | "network_error";
+  status: "ok" | "moved" | "missing_ref" | "missing_anchor" | "superseded" | "network_error";
   detail?: string;
+  /** Present when a tag record has more than one revision. */
+  revisions?: number;
+  firstTreeHash?: string;
 }
 
 export async function reverifyProject(options: {
@@ -260,6 +423,8 @@ export async function reverifyProject(options: {
   gitRepo: string;
   projectId: string;
   networks?: string[];
+  /** Tag globs the verifier accepts as deliberately movable (for example "v1"). */
+  allowMoved?: string[];
   listAnchors: (network: string) => Promise<
     Array<{ network: string; kind: number; ref: string; treeHash: string; revision: number }>
   >;
@@ -267,22 +432,12 @@ export async function reverifyProject(options: {
   const deployments = loadDeployments(options.repoRoot);
   const networks = options.networks ?? [...deployments.keys()];
   const items: ReverifyItem[] = [];
-  const anchorsByNetwork = new Map<string, Map<string, {
-    network: string;
-    kind: number;
-    ref: string;
-    treeHash: string;
-    revision: number;
-  }>>();
+  type Listed = { network: string; kind: number; ref: string; treeHash: string; revision: number };
+  const anchorsByNetwork = new Map<string, Map<string, Listed>>();
+  const firstByNetwork = new Map<string, Map<string, Listed>>();
 
   for (const network of networks) {
-    let listed: Array<{
-      network: string;
-      kind: number;
-      ref: string;
-      treeHash: string;
-      revision: number;
-    }>;
+    let listed: Listed[];
     try {
       listed = await options.listAnchors(network);
     } catch (err) {
@@ -298,13 +453,16 @@ export async function reverifyProject(options: {
       continue;
     }
 
-    const latest = new Map<string, (typeof listed)[number]>();
+    const latest = new Map<string, Listed>();
+    const first = new Map<string, Listed>();
     for (const a of listed) {
       const key = `${a.kind}:${a.ref}`;
       const prev = latest.get(key);
       if (!prev || a.revision >= prev.revision) latest.set(key, a);
+      if (a.revision === 1) first.set(key, a);
     }
     anchorsByNetwork.set(network, latest);
+    firstByNetwork.set(network, first);
   }
 
   const expectedKeys = new Set<string>();
@@ -331,28 +489,55 @@ export async function reverifyProject(options: {
         });
         continue;
       }
+      const anchored = bytes32ToTreeHashHex(a.treeHash);
+      const supersededTag =
+        a.kind === KIND_TAG && a.revision > 1 && !isMoveAllowed(a.ref, options.allowMoved);
+      const firstRecord = firstByNetwork.get(network)?.get(key);
+      const firstTreeHash = firstRecord ? bytes32ToTreeHashHex(firstRecord.treeHash) : "";
+      let current: string | null = null;
       try {
-        const current = gitTreeHash(options.gitRepo, a.ref, "windows");
-        const anchored = bytes32ToTreeHashHex(a.treeHash);
+        current = gitTreeHash(options.gitRepo, a.ref, "windows");
+      } catch (err) {
+        items.push({
+          network: a.network,
+          kind: a.kind,
+          ref: a.ref,
+          anchoredTreeHash: anchored,
+          currentTreeHash: null,
+          status: "missing_ref",
+          detail: err instanceof Error ? err.message : String(err),
+          ...(supersededTag ? { revisions: a.revision, firstTreeHash } : {}),
+        });
+        continue;
+      }
+      if (supersededTag) {
         items.push({
           network: a.network,
           kind: a.kind,
           ref: a.ref,
           anchoredTreeHash: anchored,
           currentTreeHash: current,
-          status: current === anchored ? "ok" : "moved",
+          status: "superseded",
+          revisions: a.revision,
+          firstTreeHash,
+          detail:
+            `record written ${a.revision} times; current ` +
+            (current === firstTreeHash
+              ? "matches the first record"
+              : current === anchored
+                ? "matches only the latest record"
+                : "matches neither the first nor the latest record"),
         });
-      } catch (err) {
-        items.push({
-          network: a.network,
-          kind: a.kind,
-          ref: a.ref,
-          anchoredTreeHash: bytes32ToTreeHashHex(a.treeHash),
-          currentTreeHash: null,
-          status: "missing_ref",
-          detail: err instanceof Error ? err.message : String(err),
-        });
+        continue;
       }
+      items.push({
+        network: a.network,
+        kind: a.kind,
+        ref: a.ref,
+        anchoredTreeHash: anchored,
+        currentTreeHash: current,
+        status: current === anchored ? "ok" : "moved",
+      });
     }
   }
 

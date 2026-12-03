@@ -184,7 +184,8 @@ describe("verify report regressions", function () {
     });
 
     expect(report.computedTreeHash).to.equal(expected.treeHashHex);
-    expect(report.status).to.equal("pass_with_extras");
+    // A schema 1 manifest records no digests, so the declared path is not content-checked.
+    expect(report.status).to.equal("pass_with_unchecked_extras");
     expect(report.usedExtras).to.deep.equal(["generated.txt"]);
     await expected.cleanup();
   });

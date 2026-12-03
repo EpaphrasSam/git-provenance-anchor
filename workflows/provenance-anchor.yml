@@ -3,10 +3,16 @@
 #
 # Triggered only by tag pushes. Never runs the project's own build scripts.
 #
-# Requires a repository secret:
-#   ANCHOR_DEPLOYER_KEY  — a dedicated key allowlisted for the project's on-chain id
+# The recording key is held by a GitHub environment named `provenance-release`, so a tag
+# push alone cannot use it. Create the environment once (Settings > Environments) with:
+#   - Required reviewers: the maintainers who approve releases
+#   - Deployment branches and tags: selected tags only, pattern `v*`
+#   - Environment secret ANCHOR_DEPLOYER_KEY: a dedicated key allowlisted for the project's id
 # Optional repository variable:
 #   GPA_NETWORKS         — space-separated deployment names (default: bundled registries)
+#
+# A release record is written once. If the tag is already recorded with a different tree,
+# `gpa anchor` refuses and this job fails: the tag has moved since release.
 #
 # Assumes the repository has a `.provenance-manifest.json` from `gpa init`.
 
@@ -23,6 +29,7 @@ permissions:
 jobs:
   anchor:
     runs-on: ubuntu-latest
+    environment: provenance-release
     steps:
       - name: Checkout tagged state
         uses: actions/checkout@v4
@@ -36,7 +43,7 @@ jobs:
           node-version: "20"
 
       - name: Install published gpa
-        run: npm install -g git-provenance-anchor@1.0.1
+        run: npm install -g git-provenance-anchor@2.0.0
 
       - name: Compute tree hash
         id: tree

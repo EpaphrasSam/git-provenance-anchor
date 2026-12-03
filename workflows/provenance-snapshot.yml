@@ -6,8 +6,10 @@
 # in the event log. Optional: enable when release cadence is slow enough that
 # additional branch-state observations are useful (see evaluation/rq2-strategies.md).
 #
-# Requires a repository secret:
-#   ANCHOR_DEPLOYER_KEY  — a dedicated key allowlisted for the project's on-chain id
+# Uses the same `provenance-release` environment as provenance-anchor.yml, so each
+# scheduled run waits for a maintainer's approval before it can use ANCHOR_DEPLOYER_KEY.
+# The registry allowlist does not distinguish record kinds, so a key that a scheduled
+# job could use without approval could also write release records. Keep the gate.
 # Optional repository variables:
 #   GPA_NETWORKS         — space-separated deployment names (default: bundled registries)
 #   GPA_SNAPSHOT_REF     — branch to snapshot (default: repository default branch)
@@ -33,6 +35,7 @@ permissions:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
+    environment: provenance-release
     steps:
       - name: Resolve snapshot ref
         id: target
@@ -58,7 +61,7 @@ jobs:
           node-version: "20"
 
       - name: Install published gpa
-        run: npm install -g git-provenance-anchor@1.0.1
+        run: npm install -g git-provenance-anchor@2.0.0
 
       - name: Compute tree hash
         id: tree

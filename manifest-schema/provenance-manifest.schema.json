@@ -2,15 +2,21 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/EpaphrasSam/git-provenance-anchor/manifest-schema/provenance-manifest.schema.json",
   "title": "ProvenanceManifest",
-  "description": "Repository-tracked declaration of on-chain project identity and expected artifact extras for git-provenance-anchor verification.",
+  "description": "Repository-tracked declaration of on-chain project identity and of generated files expected in release artifacts. The manifest is part of the recorded tree, so a matching record authenticates its declarations.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "projectId"],
+  "required": [
+    "schemaVersion",
+    "projectId"
+  ],
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 1,
-      "description": "Manifest format version. Currently only 1 is accepted."
+      "enum": [
+        1,
+        2
+      ],
+      "description": "Manifest format version. 2 binds each declared generated file to a SHA-256 digest. 1 is accepted for repositories that have not migrated; its declared paths are not content-checked."
     },
     "projectId": {
       "type": "string",
@@ -25,7 +31,7 @@
     },
     "networks": {
       "type": "array",
-      "description": "Deployment network keys under deployments/ to query during verify (default: all known testnets).",
+      "description": "Deployment network keys under deployments/ to query during verify (default: all bundled deployments).",
       "items": {
         "type": "string",
         "minLength": 1
@@ -34,30 +40,108 @@
     },
     "extras": {
       "type": "array",
-      "description": "Paths expected in release artifacts but absent from the anchored Git tree.",
+      "description": "Generated files expected in release artifacts but absent from the recorded Git tree.",
       "default": [],
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["path", "reason", "source"],
+        "required": [
+          "path",
+          "reason",
+          "source"
+        ],
         "properties": {
           "path": {
             "type": "string",
             "minLength": 1,
-            "description": "Relative path or glob (forward slashes) of an expected extra file or directory tree."
+            "description": "Schema 2: relative path of one generated file (forward slashes, no glob characters). Schema 1: relative path or glob."
           },
           "reason": {
             "type": "string",
             "minLength": 1,
-            "description": "Why this path is allowed to appear outside the anchored tree."
+            "description": "Why this file is allowed to appear outside the recorded tree."
           },
           "source": {
             "type": "string",
             "minLength": 1,
-            "description": "What generates the path (tool, script, or process)."
+            "description": "What generates the file (tool, script, or process)."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Schema 2: lowercase hex SHA-256 of the generated file's contents."
           }
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "const": 2
+          }
+        },
+        "required": [
+          "schemaVersion"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "extras": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "reason",
+                "source",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^*?\\[\\]{}\\\\]+$"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "type": "object",
+        "properties": {
+          "extras": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "not": {
+                "type": "object",
+                "properties": {
+                  "sha256": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sha256"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

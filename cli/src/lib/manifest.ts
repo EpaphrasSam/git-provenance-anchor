@@ -8,14 +8,20 @@ const schema = JSON.parse(
   fs.readFileSync(path.join(packageRoot(), "manifest-schema", "provenance-manifest.schema.json"), "utf8")
 ) as object;
 
+/** File name of the manifest at the repository root (tracked, so it is part of the recorded tree). */
+export const MANIFEST_FILE = ".provenance-manifest.json";
+
 export interface ManifestExtra {
   path: string;
   reason: string;
   source: string;
+  /** Schema 2: lowercase hex SHA-256 of the generated file's contents. */
+  sha256?: string;
 }
 
 export interface ProvenanceManifest {
-  schemaVersion: 1;
+  /** 2 binds each declared generated file to a digest; 1 is read for older repositories. */
+  schemaVersion: 1 | 2;
   projectId: string;
   label?: string;
   networks?: string[];
@@ -26,7 +32,7 @@ const ajv = new Ajv({ allErrors: true, strict: true });
 const validate = ajv.compile<ProvenanceManifest>(schema);
 
 export function manifestPathFor(repoRoot: string): string {
-  return path.join(repoRoot, ".provenance-manifest.json");
+  return path.join(repoRoot, MANIFEST_FILE);
 }
 
 export function loadManifest(filePath: string): ProvenanceManifest {

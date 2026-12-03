@@ -1,6 +1,8 @@
 # GitLab CI twin of workflows/provenance-snapshot.yml.
 # Copy into an adopting repository and adjust image/cache to local conventions.
-# Requires CI variable ANCHOR_DEPLOYER_KEY (masked, protected).
+# Requires CI variable ANCHOR_DEPLOYER_KEY (masked, protected). The job is manual, like
+# provenance-anchor: the registry allowlist does not distinguish record kinds, so a key a
+# scheduled job could use unattended could also write release records.
 # Optional: GPA_NETWORKS, GPA_SNAPSHOT_REF (default: CI_DEFAULT_BRANCH).
 
 stages:
@@ -9,9 +11,15 @@ stages:
 provenance-snapshot:
   stage: snapshot
   image: node:20-bookworm
+  environment:
+    name: provenance-release
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: manual
+      allow_failure: false
     - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+      allow_failure: false
   before_script:
     - apt-get update && apt-get install -y git
   script:
@@ -21,5 +29,5 @@ provenance-snapshot:
       git checkout "$REF"
       TREE=$(git rev-parse "HEAD^{tree}")
       echo "Tree hash for SNAPSHOT ${REF}: ${TREE}"
-      npm install -g git-provenance-anchor@1.0.1
+      npm install -g git-provenance-anchor@2.0.0
       gpa anchor --ref "$REF" --kind snapshot --tree-hash "$TREE"

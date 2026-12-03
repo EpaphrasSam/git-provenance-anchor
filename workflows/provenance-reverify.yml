@@ -7,6 +7,9 @@
 # See evaluation/rq2-strategies.md and evaluation/tag-retargeting.md.
 #
 # No ANCHOR_DEPLOYER_KEY required. Needs RPC reachability.
+# A tag whose record was written more than once is reported as superseded. Tags that are
+# meant to move (for example a v1 that follows the latest v1.x.y) must be named with
+# --allow-moved in the step below.
 # Optional repository variable:
 #   GPA_NETWORKS  — space-separated deployment names (default: bundled registries)
 
@@ -35,7 +38,7 @@ jobs:
           node-version: "20"
 
       - name: Install published gpa
-        run: npm install -g git-provenance-anchor@1.0.1
+        run: npm install -g git-provenance-anchor@2.0.0
 
       - name: Re-verify anchored refs
         env:

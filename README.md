@@ -18,13 +18,36 @@ Only hashes go on-chain, so the cost of anchoring does not depend on repository 
 
 **At verification time.** A consumer recomputes the tree hash from a downloaded artifact, reads the
 anchor from the chain — free and without permission — and compares. Files present in the artifact but
-absent from the anchored tree are checked against a repository-tracked manifest declaring expected
-build-generated files; undeclared additions are flagged. A separate mode re-checks already-anchored
-tags against the repository's current state, catching retroactive tag moves.
+absent from the anchored tree must be declared in the repository-tracked manifest, each with the
+SHA-256 digest of its contents; undeclared files, and declared files whose contents differ, fail.
+The manifest is read from the artifact itself and is part of the recorded tree, so a matching record
+is what authenticates its declarations. A separate mode re-checks already-anchored tags against the
+repository's current state, catching retroactive tag moves.
+
+**A release record is written once.** `gpa anchor` refuses to record a tag again with a different
+tree, so a moved tag cannot quietly replace its own record through CI. If a record has nevertheless
+been written more than once (for example with a stolen key or `--allow-rerecord`), `verify` and
+`reverify` report it as `superseded` and show the first record beside the latest. Tags that are meant
+to move, such as a `v1` that follows the latest `v1.x.y`, are accepted only when the verifier names
+them with `--allow-moved`.
 
 The system is a **detective** control, not a preventive one: it converts silent tampering into
 detectable mismatch. It does not detect an attacker who has stolen a project's anchoring key, which is
 bounded by per-repository keys and on-chain revocation rather than prevented.
+
+### Verification results
+
+| Status | Meaning |
+|--------|---------|
+| `pass` | The artifact's tree hash equals the release record on every configured network |
+| `pass_with_extras` | It matches after removing declared generated files, and each declared file matches its recorded digest |
+| `pass_with_unchecked_extras` | It matches after removing paths declared by a schema 1 manifest, which records no digests, so those paths were not content-checked |
+| `superseded` | The release record was written more than once and the tag was not allowed to move; the report says whether the artifact matches the first record |
+| `fail` | Anything else: content mismatch, missing record, networks disagree, SBOM mismatch, or a declared file that differs from its digest |
+
+`verify` exits non-zero for `superseded` and `fail`. `reverify` reports `ok`, `moved`,
+`missing_ref`, `missing_anchor`, `superseded` or `network_error` per record.
+`gpa anchors --all` lists every revision of every record from the event log.
 
 ## Supported networks
 
@@ -50,8 +73,9 @@ to reproduce it. Full index in [`evaluation/README.md`](evaluation/README.md).
   `evaluation/access-control.md`
 - The anchored tree hash is identical on Windows, Linux, a CI runner, and an
   independent reimplementation — `evaluation/cross-platform-determinism.md`
-- A tag push anchors on-chain with no human in the loop —
-  `evaluation/ci-end-to-end.md`
+- A tag push anchors on-chain from GitHub Actions and GitLab CI —
+  `evaluation/ci-end-to-end.md` (recorded with 1.0.1, before the approval gate; 2.0.0 adds the
+  maintainer's approval described under Adopting)
 - Gas per operation, measured on live deployments — `evaluation/gas-and-cost.md`
 - The code at each recorded address is the compiled output of a named commit —
   `evaluation/deployed-bytecode.md`
@@ -68,18 +92,24 @@ A failure means the deployment is not what you think it is.
 ## Adopting this in your own repository
 
 1. Deploy `AnchorRegistry`, or reuse an existing deployment record in `deployments/`.
-2. Run `gpa init` to create `.provenance-manifest.json`, then `gpa register`.
+2. Run `gpa init` to create `.provenance-manifest.json`, then `gpa register`. If release archives
+   contain generated files that are not in Git, generate them and declare each one with
+   `gpa extras add <file> --reason "..." --source "..."`, then commit the manifest before tagging.
 3. Generate a **dedicated** key for CI, fund it on each target network, and authorise it with
    `gpa allowlist add <address>`. Never reuse a personal wallet.
-4. Store that key as the `ANCHOR_DEPLOYER_KEY` repository secret, and optionally set a
-   `GPA_NETWORKS` variable to restrict which networks are anchored.
+4. Keep that key behind a maintainer's approval. On GitHub, create an environment named
+   `provenance-release` with required reviewers, limited to `v*` tags, and store the key there as the
+   `ANCHOR_DEPLOYER_KEY` environment secret. On GitLab, protect `v*` tags and store the key as a
+   masked, protected variable; the job is manual. Optionally set a `GPA_NETWORKS` variable to
+   restrict which networks are anchored.
 5. Copy `workflows/provenance-anchor.yml` to `.github/workflows/`, add a CODEOWNERS entry for it,
    and protect the branch — **including `enforce_admins`**, see below.
 6. Optionally copy `workflows/provenance-reverify.yml` (daily, read-only; on by default in the
    RQ2 recommendation) and, if release cadence is slow, `workflows/provenance-snapshot.yml`
    (weekly `KIND_SNAPSHOT` of the default branch). GitLab twins live beside them.
 
-Pushing a `v*` tag then anchors that tag with no manual step.
+Pushing a `v*` tag then starts the recording job, which writes the record once a maintainer approves
+it. An attacker who can push tags but cannot approve the run cannot use the key.
 
 ### Protect the workflow properly
 
@@ -123,7 +153,7 @@ gpa --help
 Without a global install:
 
 ```bash
-npx --yes --package git-provenance-anchor@1.0.1 -- gpa --help
+npx --yes --package git-provenance-anchor@2.0.0 -- gpa --help
 ```
 
 This is a research prototype, not a production product. Clone this repository to reproduce the
