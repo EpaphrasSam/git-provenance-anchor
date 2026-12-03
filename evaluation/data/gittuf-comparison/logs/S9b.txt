@@ -1,7 +1,7 @@
 ### S9b as S9, but the record is forced (stolen key used directly, or an edited workflow passing --allow-rerecord)
 malicious commit M=a683b2fbc6fe79d7ec7215461adb680fe3d89466
 $ git tag -f v2.0.0 a683b2fbc6fe79d7ec7215461adb680fe3d89466
-Updated tag 'v2.0.0' (was d5ded1e)
+Updated tag 'v2.0.0' (was 7c16ff9)
 [exit 0]
 $ git push -q --force origin refs/tags/v2.0.0
 [exit 0]

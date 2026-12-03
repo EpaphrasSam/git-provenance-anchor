@@ -1,7 +1,7 @@
 # What it costs a project to adopt this
 
 Run 2026-08-12; template counts and manual steps re-measured 2026-12-03 on the
-2.0.0 templates. Measures Objective 3's commitment to assess the system's impact on
+2.0.1 templates. Measures Objective 3's commitment to assess the system's impact on
 developer release workflows, using the three proxies Chapter 3 specifies.
 
 The comparator, also from Chapter 3, is Tamanna et al.'s finding that
@@ -12,7 +12,7 @@ documented barrier, not a claim of zero friction.
 
 ## Integration effort
 
-The line counts below are from the 2.0.0 templates.
+The line counts below are from the 2.0.1 templates.
 
 | Measure | Value |
 | --- | --- |
@@ -28,7 +28,7 @@ The line counts below are from the 2.0.0 templates.
 | Repository variables required | 1 (`GPA_NETWORKS`) |
 | One-time registry transactions | 2 per network (`registerProject`, `allowlistAdd`); 6 for the evaluated three-network configuration |
 | Funding or bridging | Separate operation per network where the submitting account needs funds; not included in the registry count |
-| Time from tag push to verified anchor | 49 s on this repository, of which ~12 s is submission to three chains, measured on the 1.0.x template. The 2.0.0 default adds no wait; with optional reviewers, add the time until someone approves. Not constant: see below |
+| Time from tag push to verified anchor | 49 s on this repository, of which ~12 s is submission to three chains, measured on the 1.0.x template. The 2.0.1 default adds no wait; with optional reviewers, add the time until someone approves. Not constant: see below |
 
 The optional GitHub templates contain 55 nonblank, non-comment lines for weekly
 snapshots and 25 for daily re-verification, plus one snapshot variable

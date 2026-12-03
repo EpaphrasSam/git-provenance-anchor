@@ -1,6 +1,6 @@
 # Comparison with gittuf on a shared bench
 
-Collected 2026-12-03 with `git-provenance-anchor` 2.0.0 and gittuf v0.18.0
+Collected 2026-12-03 with `git-provenance-anchor` 2.0.1 and gittuf v0.18.0
 (Git 2.43.0, Node 22). Local only: a bare repository stands in for the forge and
 a Hardhat chain stands in for the Layer-2 networks. No live network.
 Scripts and raw output: `data/gittuf-comparison/` (one `logs/<scenario>.txt` per run).
@@ -51,12 +51,16 @@ where relevant, `gpa verify` (one tag or one archive).
 
 ### Release-record scenarios
 
+Every scenario in both tables except S12 gave the same outcomes on 2.0.0 and
+2.0.1; the logs are from 2.0.1. S12 is new in 2.0.1.
+
 | # | Scenario | Result |
 | --- | --- | --- |
 | S9 | Tag moved with a stolen push token; the tag push triggers the recording job, which is the genuine one | `gpa anchor` refuses ("already recorded with a different tree"); the record is unchanged; consumer flags `moved` |
 | S9b | As S9, and the record is forced with `--allow-rerecord`, as an attacker who brings their own workflow on the tagged commit and reaches the key would do | Consumer gets `superseded`, with the first tree shown. The genuine release, checked from an earlier copy, also gets `superseded`, matching the first record |
 | S10 | Maintainer keeps a major tag `v2` that follows `v2.x.y` and re-records it on purpose | Without `--allow-moved v2`: `superseded`. With it: passes, history still printed |
 | S11 | Recording job re-runs on an unchanged tag | "already recorded with this tree; skipping". No second transaction |
+| S12 | The same tree recorded twice with different SBOMs, as two CI platforms did for `v1.0.1` under 1.x | `verify` and `reverify` pass; the history shows two revisions with the same tree |
 
 ## Reading the results
 
@@ -117,7 +121,7 @@ The two systems differ where the repository itself can no longer be trusted:
 bash data/gittuf-comparison/00_setup.sh
 bash data/gittuf-comparison/scenarios.sh S1         # S0 to S6b
 bash data/gittuf-comparison/scenarios_extra.sh S3a  # S3a, S3b, S7, S8
-bash data/gittuf-comparison/scenarios_release.sh S9 # S5b, S5c, S9, S9b, S10, S11
+bash data/gittuf-comparison/scenarios_release.sh S9 # S5b, S5c, S9, S9b, S10, S11, S12
 ```
 
 The scripts were run from a scratch directory. Local paths in them and in the

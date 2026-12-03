@@ -1,6 +1,6 @@
 # Functional validation
 
-Rows 1 to 4 run 2026-08-12 on the 1.0.x releases; rows 5 and 6 run 2026-12-03 on 2.0.0. Consolidates the results Chapter 3 promises as a single table.
+Rows 1 to 4 run 2026-08-12 on the 1.0.x releases; rows 5 and 6 run 2026-12-03 on 2.0.1. Consolidates the results Chapter 3 promises as a single table.
 Each row's evidence lives in its own record; this page exists because the evidence
 was spread across five files and the promised table did not exist anywhere.
 

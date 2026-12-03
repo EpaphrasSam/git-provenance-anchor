@@ -1,6 +1,6 @@
 # Attack coverage against the Ladisa et al. taxonomy
 
-Run 2026-08-12; re-run 2026-12-03 against the 2.0.0 verifier. The counts did not
+Run 2026-08-12; re-run 2026-12-03 against the 2.0.1 verifier. The counts did not
 change. The rationale for three conditional positions now says that declared
 generated files are checked under a schema 2 manifest; they stay conditional
 because a compiled binary is still not checked. Full classification: `data/ladisa-classification.csv`, one row per
@@ -190,8 +190,9 @@ history is ordered through an incentive-bearing consensus protocol.
 Both share the same blind spot, and it is the one this rubric names at step 1: an
 attacker holding the signing credential produces records that verify correctly in
 either system. For a release that already has a record, the framework narrows
-this: a second record for the same tag is reported as `superseded`, with the
-first record shown, so rewriting an existing release is visible. A new release
+this: a second record for the same tag with a different tree is reported as
+`superseded`, with the first record shown, so rewriting an existing release is
+visible. A new release
 recorded with the stolen key still verifies.
 
 ## Limitations

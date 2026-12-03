@@ -1,6 +1,6 @@
 == fresh local chain + AnchorRegistry deploy ==
 {"jsonrpc":"2.0","id":1,"result":true}
-{"contract":"AnchorRegistry","address":"0x5FbDB2315678afecb367f032d93F642f64180aa3","network":"benchLocal","chainId":31337,"deployer":"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","transactionHash":"0x5f8c765e7133d4937db25218888a49aa52c679f1d0739efb8444ca5ecf91071b","blockNumber":1,"gasUsed":"859457","solcVersion":"0.8.28 (solcjs)","optimizer":{"enabled":true,"runs":200},"deployedAt":"2026-12-03T18:21:12.315Z","vm":"evm"}
+{"contract":"AnchorRegistry","address":"0x5FbDB2315678afecb367f032d93F642f64180aa3","network":"benchLocal","chainId":31337,"deployer":"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","transactionHash":"0x5f8c765e7133d4937db25218888a49aa52c679f1d0739efb8444ca5ecf91071b","blockNumber":1,"gasUsed":"859457","solcVersion":"0.8.28 (solcjs)","optimizer":{"enabled":true,"runs":200},"deployedAt":"2026-12-03T20:02:46.855Z","vm":"evm"}
 == gittuf adoption (maintainer side) ==
 $ gittuf trust init -k ../keys/root
 [exit 0]
@@ -76,13 +76,13 @@ benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7
 benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
 [exit 0]
 tree v1=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 v2=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
-commit v1=d89348301bc6a99f7c383f3c9f5e0d80ec00aee4 v2=d5ded1eee083f646d60c7d4a9cd648635d334125
+commit v1=95e7fd6182b73d45933b2c4fa42658a142abfa5c v2=7c16ff930c9eb6aade475b1b4e058a1965e47b61
 == chain snapshot for per-scenario reset ==
 0x6
 == RSL entries (newest first) ==
-fe89206 RSL Reference Entry
-94ea8c8 RSL Reference Entry
-de9765d RSL Reference Entry
-30413ff RSL Reference Entry
-57883c0 RSL Reference Entry
-d1f60b4 RSL Reference Entry
+3695b73 RSL Reference Entry
+4741f32 RSL Reference Entry
+1f3719e RSL Reference Entry
+70190a2 RSL Reference Entry
+17d41cb RSL Reference Entry
+80ad3fa RSL Reference Entry

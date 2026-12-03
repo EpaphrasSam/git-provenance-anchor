@@ -3,7 +3,7 @@ $ gittuf clone file://<work>/forge/proj.git <work>/attacker
 [exit 0]
 malicious commit M=a683b2fbc6fe79d7ec7215461adb680fe3d89466
 $ git tag -f v2.0.0 a683b2fbc6fe79d7ec7215461adb680fe3d89466
-Updated tag 'v2.0.0' (was d5ded1e)
+Updated tag 'v2.0.0' (was 7c16ff9)
 [exit 0]
 $ gittuf rsl record refs/tags/v2.0.0 --local-only
 [exit 0]

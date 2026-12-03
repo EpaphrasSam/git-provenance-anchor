@@ -36,7 +36,7 @@ const program = new Command();
 program
   .name("gpa")
   .description("Git Provenance Anchor verifier and maintainer CLI")
-  .version("2.0.0");
+  .version("2.0.1");
 
 program
   .command("tree-hash")
@@ -203,6 +203,7 @@ program
           if (n.history) {
             console.log(
               `  history: ${n.history.revisions} revisions; first=${n.history.firstTreeHash} latest=${n.history.latestTreeHash}` +
+                (n.history.treeChanged ? "" : " (same tree in every revision)") +
                 (n.matchesFirst === null ? "" : ` matchesFirst=${n.matchesFirst}`)
             );
           }

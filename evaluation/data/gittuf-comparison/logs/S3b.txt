@@ -1,7 +1,7 @@
 ### S3b remove the tag AND cut the gittuf log back to the v1.0.0 entry (main untouched)
 $ git -C <work>/forge/proj.git update-ref -d refs/tags/v2.0.0
 [exit 0]
-$ git -C <work>/forge/proj.git update-ref refs/gittuf/reference-state-log de9765dca25587baaa89a9ccdc368f0def91086a
+$ git -C <work>/forge/proj.git update-ref refs/gittuf/reference-state-log 1f3719e9ece99c92ccd88ff07856e77cfdc7a87a
 [exit 0]
 --- consumer using gittuf (fresh gittuf clone) ---
 $ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf

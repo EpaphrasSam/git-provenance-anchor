@@ -5,7 +5,7 @@ $ git push -q origin main
 $ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
 Error: current state of Git reference does not match latest RSL entry
 [exit 1]
-v2.0.0 -> commit d5ded1eee083f646d60c7d4a9cd648635d334125  content: app version 2
+v2.0.0 -> commit 7c16ff930c9eb6aade475b1b4e058a1965e47b61  content: app version 2
 $ gittuf verify-ref refs/tags/v1.0.0
 [exit 0]
 $ gittuf verify-ref refs/tags/v2.0.0
@@ -16,7 +16,7 @@ Error: current state of Git reference does not match latest RSL entry
 --- consumer using gpa (plain git clone, then reverify against the chain) ---
 $ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
 [exit 0]
-v2.0.0 -> commit d5ded1eee083f646d60c7d4a9cd648635d334125  content: app version 2
+v2.0.0 -> commit 7c16ff930c9eb6aade475b1b4e058a1965e47b61  content: app version 2
 $ gpa reverify --network benchLocal --repo .
 status: pass
 benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7

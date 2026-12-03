@@ -2,8 +2,8 @@
 
 Run on 2026-08-03 against the live testnet anchors for tag `v0.4.0-m4`, with the
 0.4.0 milestone CLI. The `moved` comparison in `gpa reverify` is the same in
-2.0.0. The same attack, with the recording job then running on the moved tag, is
-re-run on 2.0.0 in `gittuf-comparison.md` (S1, S9, S9b).
+2.0.1. The same attack, with the recording job then running on the moved tag, is
+re-run on 2.0.1 in `gittuf-comparison.md` (S1, S9, S9b).
 This is Chapter 3 functional validation test 4 (the tj-actions pattern).
 
 ## What is being tested

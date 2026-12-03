@@ -33,8 +33,11 @@ import { gitTreeHash } from "./git-exec";
  *   declared file matched its recorded SHA-256 digest (manifest schema 2).
  * - pass_with_unchecked_extras: it matches after removing declared paths from a schema 1
  *   manifest, which records no digests, so those paths were not content-checked.
- * - superseded: the release record was written more than once (revision > 1) and the
- *   verifier did not allow that tag to move. The report shows the first and latest records.
+ * - superseded: the release record was written more than once, a later revision records a
+ *   different tree from the first, and the verifier did not allow that tag to move. The report
+ *   shows the first and latest records. A record written more than once with the same tree
+ *   (for example by two CI platforms under 1.x) is not superseded: the release never moved.
+ *   Its SBOM may differ between revisions, and an SBOM matching any of them is accepted.
  * - fail: anything else (content mismatch, missing record, networks disagree, SBOM mismatch,
  *   a declared file that does not match its digest).
  */
@@ -49,6 +52,10 @@ export interface RecordHistory {
   revisions: number;
   firstTreeHash: string;
   latestTreeHash: string;
+  /** True when some revision records a different tree from the first, or the first is unknown. */
+  treeChanged: boolean;
+  /** SBOM hashes of revisions that record the first tree (lower-case bytes32). */
+  sameTreeSbomHashes: string[];
 }
 
 export interface NetworkAnchorResult {
@@ -92,7 +99,7 @@ export interface VerifyReport {
 export type HistoryLister = (
   network: string,
   ref: string
-) => Promise<Array<{ revision: number; treeHash: string }>>;
+) => Promise<Array<{ revision: number; treeHash: string; sbomHash?: string }>>;
 
 export function isMoveAllowed(tag: string, allowMoved: string[] | undefined): boolean {
   if (!allowMoved || allowMoved.length === 0) return false;
@@ -197,19 +204,36 @@ export async function verifyArtifact(options: {
       (async (network, ref) =>
         (await listAnchorsFromEvents(options.repoRoot, network, options.projectId))
           .filter((e) => e.kind === KIND_TAG && e.ref === ref)
-          .map((e) => ({ revision: e.revision, treeHash: e.treeHash })));
+          .map((e) => ({ revision: e.revision, treeHash: e.treeHash, sbomHash: e.sbomHash })));
     for (const n of networkResults) {
       if (!n.anchor.present || n.anchor.revision <= 1) continue;
       const events = await listHistory(n.network, options.tag);
       const first = events.find((e) => e.revision === 1);
+      const firstTree = first ? first.treeHash.toLowerCase() : "";
+      const treeChanged =
+        !first ||
+        events.some((e) => e.treeHash.toLowerCase() !== firstTree) ||
+        n.anchor.treeHash.toLowerCase() !== firstTree;
       n.history = {
         revisions: n.anchor.revision,
         firstTreeHash: first ? bytes32ToTreeHashHex(first.treeHash) : "",
         latestTreeHash: bytes32ToTreeHashHex(n.anchor.treeHash),
+        treeChanged,
+        sameTreeSbomHashes: events
+          .filter((e) => e.treeHash.toLowerCase() === firstTree && e.sbomHash)
+          .map((e) => e.sbomHash!.toLowerCase()),
       };
+      // Same tree in every revision: an SBOM recorded by any of them identifies this release.
+      if (!treeChanged && computedSbomHash !== null && n.matchesSbom === false) {
+        n.matchesSbom = n.history.sameTreeSbomHashes.includes(computedSbomHash.toLowerCase());
+      }
     }
     const allowedMove = isMoveAllowed(options.tag, options.allowMoved);
-    const superseded = networkResults.some((n) => n.history !== null) && !allowedMove;
+    const treeMoved = networkResults.some((n) => n.history?.treeChanged === true);
+    const rewrittenSameTree = networkResults.filter(
+      (n) => n.history !== null && !n.history.treeChanged
+    );
+    const superseded = treeMoved && !allowedMove;
 
     const base = {
       projectId: options.projectId,
@@ -226,8 +250,14 @@ export async function verifyArtifact(options: {
     const finish = (report: Omit<VerifyReport, keyof typeof base> & Partial<VerifyReport>): VerifyReport => {
       const out: VerifyReport = { ...base, ...report } as VerifyReport;
       if (!superseded) {
-        if (allowedMove && networkResults.some((n) => n.history !== null) && out.status !== "fail") {
+        if (allowedMove && treeMoved && out.status !== "fail") {
           out.message += `; ${options.tag} was re-recorded and is accepted as movable (--allow-moved)`;
+        }
+        if (rewrittenSameTree.length > 0 && out.status !== "fail") {
+          const revisions = Math.max(...rewrittenSameTree.map((n) => n.history!.revisions));
+          out.message +=
+            `; the record was written ${revisions} times on ` +
+            `${rewrittenSameTree.map((n) => n.network).join(", ")}, always with the same tree`;
         }
         return out;
       }
@@ -236,7 +266,7 @@ export async function verifyArtifact(options: {
           n.matchesFirst = n.history.firstTreeHash === out.computedTreeHash;
         }
       }
-      const withHistory = networkResults.filter((n) => n.history !== null);
+      const withHistory = networkResults.filter((n) => n.history?.treeChanged === true);
       const revisions = Math.max(...withHistory.map((n) => n.history!.revisions));
       const matchesFirst = withHistory.every((n) => n.matchesFirst === true);
       const matchesLatest = withHistory.every((n) => n.matchesComputed === true);
@@ -435,6 +465,7 @@ export async function reverifyProject(options: {
   type Listed = { network: string; kind: number; ref: string; treeHash: string; revision: number };
   const anchorsByNetwork = new Map<string, Map<string, Listed>>();
   const firstByNetwork = new Map<string, Map<string, Listed>>();
+  const treesByNetwork = new Map<string, Map<string, Set<string>>>();
 
   for (const network of networks) {
     let listed: Listed[];
@@ -455,14 +486,18 @@ export async function reverifyProject(options: {
 
     const latest = new Map<string, Listed>();
     const first = new Map<string, Listed>();
+    const trees = new Map<string, Set<string>>();
     for (const a of listed) {
       const key = `${a.kind}:${a.ref}`;
       const prev = latest.get(key);
       if (!prev || a.revision >= prev.revision) latest.set(key, a);
       if (a.revision === 1) first.set(key, a);
+      if (!trees.has(key)) trees.set(key, new Set());
+      trees.get(key)!.add(a.treeHash.toLowerCase());
     }
     anchorsByNetwork.set(network, latest);
     firstByNetwork.set(network, first);
+    treesByNetwork.set(network, trees);
   }
 
   const expectedKeys = new Set<string>();
@@ -490,9 +525,16 @@ export async function reverifyProject(options: {
         continue;
       }
       const anchored = bytes32ToTreeHashHex(a.treeHash);
-      const supersededTag =
-        a.kind === KIND_TAG && a.revision > 1 && !isMoveAllowed(a.ref, options.allowMoved);
       const firstRecord = firstByNetwork.get(network)?.get(key);
+      // Superseded only if a later revision records a different tree (or the first is unknown).
+      // The same tree written twice, as two CI platforms did under 1.x, is not a moved release.
+      const treeChanged =
+        !firstRecord || (treesByNetwork.get(network)?.get(key)?.size ?? 1) > 1;
+      const supersededTag =
+        a.kind === KIND_TAG &&
+        a.revision > 1 &&
+        treeChanged &&
+        !isMoveAllowed(a.ref, options.allowMoved);
       const firstTreeHash = firstRecord ? bytes32ToTreeHashHex(firstRecord.treeHash) : "";
       let current: string | null = null;
       try {

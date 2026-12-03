@@ -1,7 +1,7 @@
 ### S5b key holder misuse, deliberate: the AUTHORISED key re-records the moved tag, overriding the refusal
-insider commit M=f56b2ea76a7c3d5db7ad71213bf404e760354e13
-$ git tag -f v2.0.0 f56b2ea76a7c3d5db7ad71213bf404e760354e13
-Updated tag 'v2.0.0' (was d5ded1e)
+insider commit M=325532b37d10deffc1da94bb0f0b20474b741f97
+$ git tag -f v2.0.0 325532b37d10deffc1da94bb0f0b20474b741f97
+Updated tag 'v2.0.0' (was 7c16ff9)
 [exit 0]
 $ gittuf rsl record refs/tags/v2.0.0 --local-only
 [exit 0]

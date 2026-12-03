@@ -156,7 +156,11 @@ document, so the SBOM hashes differ: GitHub recorded
 GitLab recorded
 `ff6970bcffdcee3e13bea94d20c88fad7f159416db5afffff90d7837a287a8fb`.
 The latest getter returns GitLab revision 2. GitHub revision 1 remains available
-in the event history.
+in the event history. The 2.0.1 verifier reads both: the tree is the same in each,
+so `gpa verify` and `gpa reverify` pass and print the two-revision history, and an
+SBOM matching either hash is accepted (`gittuf-comparison.md`, S12, is the same
+case on the bench). Under 2.x, a second job that finds the tree already recorded
+skips the write instead (`recording-step.md`).
 
 | Network | GitHub (rev 1) | GitLab (rev 2) |
 | --- | --- | --- |

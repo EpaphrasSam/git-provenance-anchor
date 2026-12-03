@@ -5,16 +5,16 @@ command to reproduce each one. Where a figure came from an event that cannot be
 re-run, such as a transaction already mined or a CI run already finished, the
 transaction hash or run URL is recorded so it can be checked independently.
 
-The final release is npm `git-provenance-anchor@2.0.0`, tag `v2.0.0`. Each
+The final release is npm `git-provenance-anchor@2.0.1`, tag `v2.0.1`. Each
 record says which release it measured. The registry contract, the tree hash and
-the SBOM hash are the same in every release from 1.0.0 to 2.0.0 (no change to
+the SBOM hash are the same in every release from 1.0.0 to 2.0.1 (no change to
 `contracts/` or `cli/src/lib/git-tree.ts`), so the live deployments and the
 records of gas, cost, latency, throughput, access control and hash
-reconstruction hold for 2.0.0 as measured. 2.0.0 changed the verifier, the
+reconstruction hold for 2.0.1 as measured. 2.x changed the verifier, the
 recording command, the manifest and the CI templates. Records that depend on
-those were re-run on 2.0.0: `functional-validation.md` rows 5 and 6,
-`generated-extra-adversary.md`, `gittuf-comparison.md`, `ladisa-coverage.md` and
-the template counts in `workflow-impact.md`.
+those were run on 2.0.1: `functional-validation.md` rows 5 and 6,
+`generated-extra-adversary.md`, `gittuf-comparison.md`, `recording-step.md`,
+`ladisa-coverage.md` and the template counts in `workflow-impact.md`.
 
 The earlier live records name `v1.0.1` (commit
 `505671a747ad353ca197401ed845fa472ac728df`, tree
@@ -36,7 +36,7 @@ operator tooling, not just documentation of this deployment.
 | `deployed-bytecode.md` | The code at each recorded address is the compiled output of a named commit | `npm run verify:bytecode` |
 | `zksync-sepolia.md` | EraVM deployment, toolchain pins, and why its gas is a separate column | `npm run deploy:zksync-sepolia` |
 | `cross-platform-determinism.md` | The anchored tree hash is identical on Windows, Linux, a CI runner, and an independent reimplementation | `scripts/tree-hashes.sh` on each platform |
-| `ci-end-to-end.md` | A tag push anchors on-chain with no human in the loop (1.0.x template; the 2.0.0 default is the same, with optional reviewers, see `workflow-impact.md`) | push a `v*` tag; run URL recorded |
+| `ci-end-to-end.md` | A tag push anchors on-chain with no human in the loop (1.0.x template; the 2.0.1 default is the same, with optional reviewers, see `workflow-impact.md`) | push a `v*` tag; run URL recorded |
 | `tag-retargeting.md` | Force-moving an anchored tag is flagged as `moved` by `gpa reverify` | retarget locally, then `gpa reverify` |
 | `gas-and-cost.md` | Gas per operation, why anchoring with an SBOM costs ~20k more, and how these differ from the test-suite figures | `npm run evidence` |
 | `mainnet.md` | Live registries on Arbitrum One, OP Mainnet, and zkSync Era, with final dual-platform anchors and earlier smoke transactions identified by type | `gpa verify --tag v1.0.1 --ref v1.0.1 --network arbitrumOne --network opMainnet --network zkSyncEra` |
@@ -58,7 +58,7 @@ operator tooling, not just documentation of this deployment.
 | `sha256-compat.md` | SHA-1 fixture passes reconstruction; a SHA-256 Git repo can store its id on the contract while `hashGitRef` / artifact verify do not match Git | `npm run sha256:compat` |
 | `lfs-supplement.md` | One public LFS repo, labelled extra, not in the original twelve; `hashGitRef` matches Git and sees the pointer, not the LFS object | `npx ts-node --transpile-only scripts/lfs-supplement.ts` |
 | `generated-extra-adversary.md` | A schema 2 manifest rejects different bytes at a declared generated path, and editing the manifest to match fails on the tree; schema 1 reports such files as unchecked | `npm run extras:adversary` |
-| `gittuf-comparison.md` | Both systems on one bench, fifteen attack scenarios plus four release-record scenarios: what each detects for a fresh clone | `bash evaluation/data/gittuf-comparison/00_setup.sh`, then the scenario scripts |
+| `gittuf-comparison.md` | Both systems on one bench, fifteen attack scenarios plus five release-record scenarios: what each detects for a fresh clone | `bash evaluation/data/gittuf-comparison/00_setup.sh`, then the scenario scripts |
 | `recording-step.md` | A second CI platform or a re-run on an already recorded tag skips the write and checks the tree only; a moved tag is still refused | `bash evaluation/data/recording-step/record-step.sh` on the bench |
 | `workflow-tamper-protection.md` | Which GitHub branch protection configuration actually prevents the anchoring workflow being edited, and which only appears to | manual `gh api` calls, recorded in the file |
 

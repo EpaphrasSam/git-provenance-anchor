@@ -29,6 +29,6 @@ benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7
 benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
 [exit 0]
 --- gittuf log entries mentioning v2.0.0, as a fresh user sees them ---
-fe89206 RSL Reference Entry
+3695b73 RSL Reference Entry
 ref: refs/tags/v2.0.0
-targetID: d5ded1eee083f646d60c7d4a9cd648635d334125
+targetID: 7c16ff930c9eb6aade475b1b4e058a1965e47b61

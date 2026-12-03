@@ -65,6 +65,8 @@ describe("superseded release records", function () {
       revisions: 2,
       firstTreeHash: originalTree,
       latestTreeHash: movedTree,
+      treeChanged: true,
+      sameTreeSbomHashes: [],
     });
     expect(report.networks[0].matchesFirst).to.equal(true);
     expect(report.message).to.include("matches the first record");
@@ -92,6 +94,81 @@ describe("superseded release records", function () {
     expect(report.status).to.equal("superseded");
     expect(report.networks[0].matchesFirst).to.equal(false);
     expect(report.message).to.include("matches only a later revision");
+  });
+
+  it("passes a record written twice with the same tree, and accepts the SBOM of either revision", async () => {
+    // The 1.x dual-platform case: GitHub wrote revision 1, GitLab revision 2, same tree,
+    // each with its own SBOM.
+    const release = await dir({ "app.txt": "release 1.0.1\n" });
+    const tree = (await hashDirectory(release)).treeHashHex;
+    const sbomDir = await dir({ "github.cdx.json": "{\"by\":\"github\"}", "gitlab.cdx.json": "{\"by\":\"gitlab\"}", "other.cdx.json": "{}" });
+    const sbom = (name: string) => `0x${sha(fs.readFileSync(path.join(sbomDir, name), "utf8"))}`;
+    const latest = { ...record(tree, 2), sbomHash: sbom("gitlab.cdx.json") };
+    const history = async () => [
+      { revision: 1, treeHash: treeHashToBytes32(tree), sbomHash: sbom("github.cdx.json") },
+      { revision: 2, treeHash: treeHashToBytes32(tree), sbomHash: sbom("gitlab.cdx.json") },
+    ];
+    const run = (sbomPath?: string) =>
+      verifyArtifact({
+        artifact: release,
+        projectId,
+        tag: "v1.0.1",
+        repoRoot,
+        manifest: null,
+        networks: ["alpha"],
+        sbomPath,
+        fetchAnchor: async () => latest,
+        listHistory: history,
+      });
+
+    const plain = await run();
+    expect(plain.status).to.equal("pass");
+    expect(plain.superseded).to.equal(false);
+    expect(plain.networks[0].history?.treeChanged).to.equal(false);
+    expect(plain.message).to.include("always with the same tree");
+
+    expect((await run(path.join(sbomDir, "github.cdx.json"))).status).to.equal("pass");
+    expect((await run(path.join(sbomDir, "gitlab.cdx.json"))).status).to.equal("pass");
+    const wrong = await run(path.join(sbomDir, "other.cdx.json"));
+    expect(wrong.status).to.equal("fail");
+    expect(wrong.message).to.include("SBOM hash mismatch");
+  });
+
+  it("still reports superseded when a tag was moved and later restored", async () => {
+    const original = await dir({ "app.txt": "release 2\n" });
+    const originalTree = (await hashDirectory(original)).treeHashHex;
+    const report = await verifyArtifact({
+      artifact: original,
+      projectId,
+      tag,
+      repoRoot,
+      manifest: null,
+      networks: ["alpha"],
+      fetchAnchor: async () => record(originalTree, 3),
+      listHistory: async () => [
+        { revision: 1, treeHash: treeHashToBytes32(originalTree) },
+        { revision: 2, treeHash: treeHashToBytes32("c".repeat(40)) },
+        { revision: 3, treeHash: treeHashToBytes32(originalTree) },
+      ],
+    });
+    expect(report.status).to.equal("superseded");
+    expect(report.networks[0].history?.treeChanged).to.equal(true);
+  });
+
+  it("treats a record whose first revision cannot be read as superseded", async () => {
+    const original = await dir({ "app.txt": "release 2\n" });
+    const originalTree = (await hashDirectory(original)).treeHashHex;
+    const report = await verifyArtifact({
+      artifact: original,
+      projectId,
+      tag,
+      repoRoot,
+      manifest: null,
+      networks: ["alpha"],
+      fetchAnchor: async () => record(originalTree, 2),
+      listHistory: async () => [{ revision: 2, treeHash: treeHashToBytes32(originalTree) }],
+    });
+    expect(report.status).to.equal("superseded");
   });
 
   it("accepts a re-recorded tag only when the verifier allows it to move", async () => {
@@ -147,6 +224,30 @@ describe("superseded release records", function () {
     const snapshot = result.items.find((i) => i.kind === 1)!;
     expect(snapshot.status).to.not.equal("superseded");
     expect(result.status).to.equal("fail");
+  });
+
+  it("reverify passes a tag recorded twice with the same tree", async () => {
+    const repo = await dir({ "app.txt": "release 1.0.1\n" });
+    assertGitOk(runGit(["init"], { cwd: repo }), "init");
+    assertGitOk(runGit(["config", "user.email", "gpa@test.local"], { cwd: repo }), "email");
+    assertGitOk(runGit(["config", "user.name", "GPA"], { cwd: repo }), "name");
+    assertGitOk(runGit(["add", "."], { cwd: repo }), "add");
+    assertGitOk(runGit(["commit", "-m", "r1"], { cwd: repo }), "commit");
+    assertGitOk(runGit(["tag", "v1.0.1"], { cwd: repo }), "tag");
+    const current = runGit(["rev-parse", "v1.0.1^{tree}"], { cwd: repo }).stdout.trim();
+
+    const result = await reverifyProject({
+      repoRoot,
+      gitRepo: repo,
+      projectId,
+      networks: ["alpha"],
+      listAnchors: async (network) => [
+        { network, kind: 0, ref: "v1.0.1", treeHash: treeHashToBytes32(current), revision: 1 },
+        { network, kind: 0, ref: "v1.0.1", treeHash: treeHashToBytes32(current), revision: 2 },
+      ],
+    });
+    expect(result.items[0].status).to.equal("ok");
+    expect(result.status).to.equal("pass");
   });
 });
 

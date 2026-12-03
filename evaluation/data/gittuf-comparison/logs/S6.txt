@@ -7,7 +7,7 @@ execution reverted (unknown custom error) (action="estimateGas", data="0x70d74ff
 --- consumer using gittuf (fresh gittuf clone) ---
 $ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
 [exit 0]
-v2.0.0 -> commit a2b885711e889d32f2c7895302e800fa2e66f072  content: MALICIOUS payload 2
+v2.0.0 -> commit bd3d5a32e60cf0d7c4f37bca8bc80eb4c15ef0e5  content: MALICIOUS payload 2
 $ gittuf verify-ref refs/tags/v1.0.0
 [exit 0]
 $ gittuf verify-ref refs/tags/v2.0.0
@@ -17,7 +17,7 @@ $ gittuf verify-ref refs/heads/main
 --- consumer using gpa (plain git clone, then reverify against the chain) ---
 $ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
 [exit 0]
-v2.0.0 -> commit a2b885711e889d32f2c7895302e800fa2e66f072  content: MALICIOUS payload 2
+v2.0.0 -> commit bd3d5a32e60cf0d7c4f37bca8bc80eb4c15ef0e5  content: MALICIOUS payload 2
 $ gpa reverify --network benchLocal --repo .
 status: fail
 benchLocal TAG v1.0.0: moved current=254335693cd2e3e46df86142a6af3b947b14dbbd anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
@@ -30,7 +30,7 @@ benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99c
 --- S6 variant: consumers who pinned trust out of band ---
 gittuf consumer comparing the repo's root key against the maintainer's known root public key:
 key IDs listed in the replaced repo's gittuf root metadata:
-  SHA256:MaRwBrjxn7l6A2cMnehO2J971At846RYri23MYltydI
-  SHA256:abMEhcCSpjlrgarLMjyHstAsDgiGNOb8+M72v3PahCU
-maintainer's real root key: SHA256:zhoZFNwdSt8g0+Nz1WfyJ4zEYlnG4/0HQpd9FgHuz0I   attacker root key: SHA256:MaRwBrjxn7l6A2cMnehO2J971At846RYri23MYltydI
+  SHA256:ASFMXztDgvtE0H5qjV2Ap9eXl3uInf+JhPikfSqIy4E
+  SHA256:gXZeY12XxV6W5wm/uMguWrxq6fXLG3KeHrWXPP8jWZg
+maintainer's real root key: SHA256:vTAnsuYVOatNoozwryvqTsPrU20s8L6CBP6Isknegik   attacker root key: SHA256:ASFMXztDgvtE0H5qjV2Ap9eXl3uInf+JhPikfSqIy4E
 => a consumer who pinned the maintainer's root key out of band would notice; a first-time consumer trusts what it is served.

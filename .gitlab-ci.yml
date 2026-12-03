@@ -39,7 +39,7 @@ provenance-anchor:
       echo "Tree hash for ${TAG}: ${TREE}"
       syft dir:. -o cyclonedx-json=sbom.cdx.json
       SBOM_HASH=$(sha256sum sbom.cdx.json | awk '{print $1}')
-      npm install -g git-provenance-anchor@2.0.0
+      npm install -g git-provenance-anchor@2.0.1
       set -euo pipefail
       gpa anchor --tag "$TAG" --tree-hash "$TREE" --sbom-hash "$SBOM_HASH" | tee anchor.log
       # Networks where this job wrote the record. A network that already holds this tree
@@ -58,7 +58,7 @@ provenance-anchor:
       if [ -n "$WRITTEN" ]; then
         curl --fail --silent --show-error --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
           --upload-file sbom.cdx.json \
-          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/sbom/${TAG}/sbom-${TAG}.cdx.json"
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/sbom/${TAG#v}/sbom-${TAG}.cdx.json"
       fi
   artifacts:
     paths:

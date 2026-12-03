@@ -16,7 +16,8 @@ that project's allowlist and records the submission permanently.
 
 Only hashes go on-chain, so the cost of anchoring does not depend on repository size. The SBOM file
 itself is kept beside the release: on GitHub as a file on the release (`sbom-<tag>.cdx.json`), on
-GitLab in the project's package registry. CI artifacts are not used for this because they expire.
+GitLab in the project's package registry (package `sbom`, version `<tag>` without its leading `v`).
+CI artifacts are not used for this because they expire.
 Only the job that wrote the record publishes its SBOM. A second CI platform, or a re-run, that finds
 the tree already recorded skips the write and checks the tree only: Syft never produces the same
 SBOM bytes twice, so its own SBOM could not match the stored hash.
@@ -31,14 +32,17 @@ repository's current state, catching retroactive tag moves.
 
 **A release record is written once.** `gpa anchor` refuses to record a tag again with a different
 tree, so a moved tag cannot quietly replace its own record through CI. If a record has nevertheless
-been written more than once (for example with a stolen key or `--allow-rerecord`), `verify` and
-`reverify` report it as `superseded` and show the first record beside the latest. Tags that are meant
+been written again with a different tree (for example with a stolen key or `--allow-rerecord`),
+`verify` and `reverify` report it as `superseded` and show the first record beside the latest. A
+record written more than once with the same tree, as two CI platforms did under 1.x, is not a moved
+release: it passes, the history is printed, and an SBOM matching any of those revisions is accepted. Tags that are meant
 to move, such as a `v1` that follows the latest `v1.x.y`, are accepted only when the verifier names
 them with `--allow-moved`.
 
 The system is a **detective** control, not a preventive one: it converts silent tampering into
-detectable mismatch. It does not detect an attacker who has stolen a project's anchoring key, which is
-bounded by per-repository keys and on-chain revocation rather than prevented.
+detectable mismatch. An attacker who has stolen a project's anchoring key can record a new release
+that verifies; rewriting a release that is already recorded shows as `superseded`. That risk is
+bounded by per-repository keys and on-chain revocation (`gpa allowlist remove`) rather than prevented.
 
 ### Verification results
 
@@ -47,7 +51,7 @@ bounded by per-repository keys and on-chain revocation rather than prevented.
 | `pass` | The artifact's tree hash equals the release record on every configured network |
 | `pass_with_extras` | It matches after removing declared generated files, and each declared file matches its recorded digest |
 | `pass_with_unchecked_extras` | It matches after removing paths declared by a schema 1 manifest, which records no digests, so those paths were not content-checked |
-| `superseded` | The release record was written more than once and the tag was not allowed to move; the report says whether the artifact matches the first record |
+| `superseded` | The release record was written again with a different tree, and the tag was not allowed to move; the report says whether the artifact matches the first record |
 | `fail` | Anything else: content mismatch, missing record, networks disagree, SBOM mismatch, or a declared file that differs from its digest |
 
 `verify` exits non-zero for `superseded` and `fail`. `reverify` reports `ok`, `moved`,
@@ -79,7 +83,7 @@ to reproduce it. Full index in [`evaluation/README.md`](evaluation/README.md).
 - The anchored tree hash is identical on Windows, Linux, a CI runner, and an
   independent reimplementation — `evaluation/cross-platform-determinism.md`
 - A tag push anchors on-chain from GitHub Actions and GitLab CI —
-  `evaluation/ci-end-to-end.md` (recorded with 1.0.1; 2.0.0 keeps the key in a `v*`-only
+  `evaluation/ci-end-to-end.md` (recorded with 1.0.1; 2.0.1 keeps the key in a `v*`-only
   environment, with optional reviewers, described under Adopting)
 - Gas per operation, measured on live deployments — `evaluation/gas-and-cost.md`
 - The code at each recorded address is the compiled output of a named commit —
@@ -164,7 +168,7 @@ gpa --help
 Without a global install:
 
 ```bash
-npx --yes --package git-provenance-anchor@2.0.0 -- gpa --help
+npx --yes --package git-provenance-anchor@2.0.1 -- gpa --help
 ```
 
 This is a research prototype, not a production product. Clone this repository to reproduce the

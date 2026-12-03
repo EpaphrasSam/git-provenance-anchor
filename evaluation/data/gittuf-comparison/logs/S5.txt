@@ -1,7 +1,7 @@
 ### S5 key holder misuse: the AUTHORISED key moves/records the tag (malicious maintainer or stolen signing key)
-insider commit M=f961cfa73d004bee8bf8e6c80779c32de9948d39
-$ git tag -f v2.0.0 f961cfa73d004bee8bf8e6c80779c32de9948d39
-Updated tag 'v2.0.0' (was d5ded1e)
+insider commit M=49e3b378280fd53d29b2c0089213fb99929aa95c
+$ git tag -f v2.0.0 49e3b378280fd53d29b2c0089213fb99929aa95c
+Updated tag 'v2.0.0' (was 7c16ff9)
 [exit 0]
 --- gittuf: maintainer key signs the RSL entry ---
 $ gittuf rsl record refs/tags/v2.0.0 --local-only
@@ -20,7 +20,7 @@ benchLocal: v2.0.0 is already recorded with a different tree (recorded 0x0000000
 --- consumer using gittuf (fresh gittuf clone) ---
 $ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
 [exit 0]
-v2.0.0 -> commit f961cfa73d004bee8bf8e6c80779c32de9948d39  content: MALICIOUS payload
+v2.0.0 -> commit 49e3b378280fd53d29b2c0089213fb99929aa95c  content: MALICIOUS payload
 $ gittuf verify-ref refs/tags/v1.0.0
 [exit 0]
 $ gittuf verify-ref refs/tags/v2.0.0
@@ -30,7 +30,7 @@ $ gittuf verify-ref refs/heads/main
 --- consumer using gpa (plain git clone, then reverify against the chain) ---
 $ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
 [exit 0]
-v2.0.0 -> commit f961cfa73d004bee8bf8e6c80779c32de9948d39  content: MALICIOUS payload
+v2.0.0 -> commit 49e3b378280fd53d29b2c0089213fb99929aa95c  content: MALICIOUS payload
 $ gpa reverify --network benchLocal --repo .
 status: fail
 benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
@@ -42,45 +42,45 @@ benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99c
 [exit 0]
 --- the trace each system keeps of the change ---
 $ gittuf rsl log
-entry e021cafaa5f6f6e9af96e6b226bd5147349f4e37
+entry 4eb458f5b608292c3649a2a06f7ceae7ffb93202
 
   Ref:    refs/tags/v2.0.0
-  Target: f961cfa73d004bee8bf8e6c80779c32de9948d39
+  Target: 49e3b378280fd53d29b2c0089213fb99929aa95c
   Number: 7
 
-entry fe8920680bfe01e04bf3eb1bd75890c344b5eeb7
+entry 3695b738eadf129d1d15b6b47b74418b71a0529e
 
   Ref:    refs/tags/v2.0.0
-  Target: d5ded1eee083f646d60c7d4a9cd648635d334125
+  Target: 7c16ff930c9eb6aade475b1b4e058a1965e47b61
   Number: 6
 
-entry 94ea8c847a0a13460640455b5892aba0aff76f02
+entry 4741f3231637e4532d3cdfdfc7197a2a983dd922
 
   Ref:    refs/heads/main
-  Target: d5ded1eee083f646d60c7d4a9cd648635d334125
+  Target: 7c16ff930c9eb6aade475b1b4e058a1965e47b61
   Number: 5
 
-entry de9765dca25587baaa89a9ccdc368f0def91086a
+entry 1f3719e9ece99c92ccd88ff07856e77cfdc7a87a
 
   Ref:    refs/tags/v1.0.0
-  Target: d89348301bc6a99f7c383f3c9f5e0d80ec00aee4
+  Target: 95e7fd6182b73d45933b2c4fa42658a142abfa5c
   Number: 4
 
-entry 30413ff8cf16b7987d28399a9b63f22256744ab7
+entry 70190a2c86771942d39bc784770662a4cbbca081
 
   Ref:    refs/heads/main
-  Target: d89348301bc6a99f7c383f3c9f5e0d80ec00aee4
+  Target: 95e7fd6182b73d45933b2c4fa42658a142abfa5c
   Number: 3
 
-entry 57883c094fb4f7583127a93cd41a0546b1964f49
+entry 17d41cb260946c11400f3aaf4a492a7c8fd403e9
 
   Ref:    refs/gittuf/policy
-  Target: 78e2fb2010fe5bbed54f4a22be7f9af9fa03cac7
+  Target: 4bbcd541b512d4e8cf7947c9ad9474822af86b5a
   Number: 2
 
-entry d1f60b482b8dd12c3fe3da4c9c5cf7c0ffdcb7fb
+entry 80ad3fa83dd89cf6027ffec4801964be2545830d
 
   Ref:    refs/gittuf/policy-staging
-  Target: 78e2fb2010fe5bbed54f4a22be7f9af9fa03cac7
+  Target: 4bbcd541b512d4e8cf7947c9ad9474822af86b5a
   Number: 1
 [exit 0]
