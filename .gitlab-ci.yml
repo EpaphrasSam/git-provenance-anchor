@@ -18,8 +18,13 @@ variables:
 provenance-anchor:
   stage: anchor
   image: node:20-bookworm
+  # Approval gate for the recording key: the job waits for a manual start.
+  environment:
+    name: provenance-release
   rules:
     - if: $CI_COMMIT_TAG
+      when: manual
+  allow_failure: false
   before_script:
     - apt-get update && apt-get install -y curl ca-certificates git
     - |
@@ -36,7 +41,7 @@ provenance-anchor:
       echo "Tree hash for ${TAG}: ${TREE}"
       syft dir:. -o cyclonedx-json=sbom.cdx.json
       SBOM_HASH=$(sha256sum sbom.cdx.json | awk '{print $1}')
-      npm install -g git-provenance-anchor@1.0.1
+      npm install -g git-provenance-anchor@2.0.0
       gpa anchor --tag "$TAG" --tree-hash "$TREE" --sbom-hash "$SBOM_HASH"
       gpa verify --ref "$TAG" --tag "$TAG" --sbom sbom.cdx.json
   artifacts:
