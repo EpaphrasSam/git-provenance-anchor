@@ -1,0 +1,86 @@
+### S5 key holder misuse: the AUTHORISED key moves/records the tag (malicious maintainer or stolen signing key)
+insider commit M=f961cfa73d004bee8bf8e6c80779c32de9948d39
+$ git tag -f v2.0.0 f961cfa73d004bee8bf8e6c80779c32de9948d39
+Updated tag 'v2.0.0' (was d5ded1e)
+[exit 0]
+--- gittuf: maintainer key signs the RSL entry ---
+$ gittuf rsl record refs/tags/v2.0.0 --local-only
+[exit 0]
+$ git push -q --force origin refs/tags/v2.0.0
+[exit 0]
+$ git push -q --force origin refs/gittuf/*
+[exit 0]
+--- gpa: CI key re-anchors v2.0.0 to the new tree ---
+$ gpa anchor --tag v2.0.0 --network benchLocal
+ref=v2.0.0 kind=TAG
+tree=254335693cd2e3e46df86142a6af3b947b14dbbd
+bytes32=0x000000000000000000000000254335693cd2e3e46df86142a6af3b947b14dbbd
+benchLocal: v2.0.0 is already recorded with a different tree (recorded 0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46, now 0x000000000000000000000000254335693cd2e3e46df86142a6af3b947b14dbbd). The tag has moved since release; refusing to overwrite the record. Pass --allow-rerecord only for a deliberate re-release.
+[exit 1]
+--- consumer using gittuf (fresh gittuf clone) ---
+$ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
+[exit 0]
+v2.0.0 -> commit f961cfa73d004bee8bf8e6c80779c32de9948d39  content: MALICIOUS payload
+$ gittuf verify-ref refs/tags/v1.0.0
+[exit 0]
+$ gittuf verify-ref refs/tags/v2.0.0
+[exit 0]
+$ gittuf verify-ref refs/heads/main
+[exit 0]
+--- consumer using gpa (plain git clone, then reverify against the chain) ---
+$ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
+[exit 0]
+v2.0.0 -> commit f961cfa73d004bee8bf8e6c80779c32de9948d39  content: MALICIOUS payload
+$ gpa reverify --network benchLocal --repo .
+status: fail
+benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0: moved current=254335693cd2e3e46df86142a6af3b947b14dbbd anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 1]
+$ gpa anchors --network benchLocal
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 0]
+--- the trace each system keeps of the change ---
+$ gittuf rsl log
+entry e021cafaa5f6f6e9af96e6b226bd5147349f4e37
+
+  Ref:    refs/tags/v2.0.0
+  Target: f961cfa73d004bee8bf8e6c80779c32de9948d39
+  Number: 7
+
+entry fe8920680bfe01e04bf3eb1bd75890c344b5eeb7
+
+  Ref:    refs/tags/v2.0.0
+  Target: d5ded1eee083f646d60c7d4a9cd648635d334125
+  Number: 6
+
+entry 94ea8c847a0a13460640455b5892aba0aff76f02
+
+  Ref:    refs/heads/main
+  Target: d5ded1eee083f646d60c7d4a9cd648635d334125
+  Number: 5
+
+entry de9765dca25587baaa89a9ccdc368f0def91086a
+
+  Ref:    refs/tags/v1.0.0
+  Target: d89348301bc6a99f7c383f3c9f5e0d80ec00aee4
+  Number: 4
+
+entry 30413ff8cf16b7987d28399a9b63f22256744ab7
+
+  Ref:    refs/heads/main
+  Target: d89348301bc6a99f7c383f3c9f5e0d80ec00aee4
+  Number: 3
+
+entry 57883c094fb4f7583127a93cd41a0546b1964f49
+
+  Ref:    refs/gittuf/policy
+  Target: 78e2fb2010fe5bbed54f4a22be7f9af9fa03cac7
+  Number: 2
+
+entry d1f60b482b8dd12c3fe3da4c9c5cf7c0ffdcb7fb
+
+  Ref:    refs/gittuf/policy-staging
+  Target: 78e2fb2010fe5bbed54f4a22be7f9af9fa03cac7
+  Number: 1
+[exit 0]

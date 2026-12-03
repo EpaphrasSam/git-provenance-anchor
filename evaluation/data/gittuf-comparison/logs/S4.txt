@@ -1,0 +1,42 @@
+### S4 source archive substitution after release (gpa verify on archives; gittuf has no archive check)
+$ gpa verify <work>/s/release-clean.tar.gz --tag v2.0.0 --network benchLocal --project 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+status: pass
+project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+tag: v2.0.0
+computed: 0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal: rev=1 treeMatch=true tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+Artifact tree hash matches the on-chain anchor
+[exit 0]
+$ gpa verify <work>/s/release-modified.tar.gz --tag v2.0.0 --network benchLocal --project 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+status: fail
+project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+tag: v2.0.0
+computed: b478b3211da95bbb9b41197505853f4fd47d7ace
+benchLocal: rev=1 treeMatch=false tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)
+[exit 1]
+$ gpa verify <work>/s/release-extra.tar.gz --tag v2.0.0 --network benchLocal --project 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+status: fail
+project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+tag: v2.0.0
+computed: 705ae2e21e854142eaa95b85c03720780cda15f1
+benchLocal: rev=1 treeMatch=false tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)
+[exit 1]
+--- gittuf command surface (no artefact/archive verification command) ---
+Available Commands:
+  add-hooks        Add git hooks that automatically create and sync RSL
+  attest           Tools for attesting to code contributions
+  clone            Clone repository and its gittuf references
+  completion       Generate the autocompletion script for the specified shell
+  help             Help about any command
+  policy           Tools to manage gittuf policies
+  rsl              Tools to manage the repository's reference state log
+  sync             Synchronize local references with remote references based on RSL
+  trust            Tools for gittuf's root of trust
+  tui              Start the TUI for gittuf
+  verify-mergeable Tools for verifying mergeability using gittuf policies
+  verify-network   Verify state of network repositories
+  verify-ref       Tools for verifying gittuf policies
+  version          Version of gittuf
+

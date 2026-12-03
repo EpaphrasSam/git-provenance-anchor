@@ -1,6 +1,6 @@
-# Functional validation: the four properties
+# Functional validation
 
-Run 2026-08-12. Consolidates the results Chapter 3 promises as a single table.
+Rows 1 to 4 run 2026-08-12 on the 1.0.x releases; rows 5 and 6 run 2026-12-03 on 2.0.0. Consolidates the results Chapter 3 promises as a single table.
 Each row's evidence lives in its own record; this page exists because the evidence
 was spread across five files and the promised table did not exist anywhere.
 
@@ -17,6 +17,8 @@ demonstrations, not statistical measurement.
 | 3a | The contract rejects an anchor from an account outside the project allowlist | Fresh keypair, never allowlisted, submitting a forged tree hash to the live testnet deployments, both simulated and broadcast | Revert with `NotAllowlisted`; stored anchor unchanged | Reverted on Arbitrum Sepolia, OP Sepolia and zkSync Sepolia; permanent failed receipts recorded; stored anchors unmoved. Pass |
 | 3b | Branch protection blocks an unreviewed edit to the anchoring workflow | GitHub branch protection plus a CODEOWNERS entry scoped to the workflow file; direct push attempted | Direct push refused | Refused under the recorded configuration. One configuration that appeared to protect the file did not; both are documented. Pass, with the caveat below |
 | 4 | A force-moved tag is detected | `v0.4.0-m4` retargeted locally to a different commit, then restored | `gpa reverify` reports `moved` on every network, unaffected tags stay `ok` | `moved` on Arbitrum Sepolia, OP Sepolia and zkSync Sepolia; `v0.1.0-m1` through `v0.3.0-m3` stayed `ok`; `ok` again after restore. Pass |
+| 5 | Different bytes at a declared generated path are flagged | Fixture release with a schema 2 manifest declaring `payload.txt` and its SHA-256; artifact carries other bytes at that path, then the manifest is rewritten to match them | Verification fails in both cases | `fail` on the digest; `fail` on the tree once the manifest is edited. Under schema 1 the same artifact gives `pass_with_unchecked_extras`. Pass |
+| 6 | A release record is written once | Release tag moved after its record was written; recording job runs again; then the record is forced with `--allow-rerecord` | The job refuses to write; a forced second record is reported to every verifier | Refused with "already recorded with a different tree". Forced record: `superseded`, first tree shown. Pass |
 
 ## Evidence
 
@@ -27,6 +29,8 @@ demonstrations, not statistical measurement.
 | 3a | `access-control.md`, `data/access-control.json` |
 | 3b | `workflow-tamper-protection.md` |
 | 4 | `tag-retargeting.md` |
+| 5 | `generated-extra-adversary.md`, `data/generated-extra-adversary.json` |
+| 6 | `gittuf-comparison.md` (S9, S9b, S11), `test/cli/release-integrity.test.ts` |
 
 ## Qualifications
 
@@ -45,12 +49,8 @@ aggregate verification failure.
 
 ## What this table does not cover
 
-Row 1b replaces content at a path that exists in the anchored Git tree. The
-generated-extra substitution that row left open is in
-`generated-extra-adversary.md`: two different files at the same schema v1
-declared extra path both returned `pass_with_extras`. Schema version 1
-authorises those extras by path or glob and does not record an expected content
-hash. Schema v2 is specified in that record and is not implemented.
+Row 1b replaces content at a path that exists in the anchored Git tree. Row 5
+covers different bytes at a path the manifest declares as a generated file.
 
 Both published tarballs legitimately omit paths that are present in the Git tree,
 including export-ignored files. The current verifier has no separate

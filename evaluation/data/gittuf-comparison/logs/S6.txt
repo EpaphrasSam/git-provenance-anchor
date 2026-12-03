@@ -1,0 +1,36 @@
+### S6 repository replaced (account takeover / delete-and-recreate): attacker rebuilds the repo with their OWN gittuf root
+--- the attacker cannot take over the on-chain project id (first registration wins) ---
+$ gpa register --network benchLocal --project 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39 --label bench-project
+registering on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3) as 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC...
+execution reverted (unknown custom error) (action="estimateGas", data="0x70d74fffa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39", reason=null, transaction={ "data": "0xf170c453a0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f390000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000d62656e63682d70726f6a65637400000000000000000000000000000000000000", "from": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3" }, invocation=null, revert=null, code=CALL_EXCEPTION, version=6.17.0)
+[exit 1]
+--- consumer using gittuf (fresh gittuf clone) ---
+$ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
+[exit 0]
+v2.0.0 -> commit a2b885711e889d32f2c7895302e800fa2e66f072  content: MALICIOUS payload 2
+$ gittuf verify-ref refs/tags/v1.0.0
+[exit 0]
+$ gittuf verify-ref refs/tags/v2.0.0
+[exit 0]
+$ gittuf verify-ref refs/heads/main
+[exit 0]
+--- consumer using gpa (plain git clone, then reverify against the chain) ---
+$ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
+[exit 0]
+v2.0.0 -> commit a2b885711e889d32f2c7895302e800fa2e66f072  content: MALICIOUS payload 2
+$ gpa reverify --network benchLocal --repo .
+status: fail
+benchLocal TAG v1.0.0: moved current=254335693cd2e3e46df86142a6af3b947b14dbbd anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0: moved current=18f868f884cad614267af10fcf4d62258377c355 anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 1]
+$ gpa anchors --network benchLocal
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 0]
+--- S6 variant: consumers who pinned trust out of band ---
+gittuf consumer comparing the repo's root key against the maintainer's known root public key:
+key IDs listed in the replaced repo's gittuf root metadata:
+  SHA256:MaRwBrjxn7l6A2cMnehO2J971At846RYri23MYltydI
+  SHA256:abMEhcCSpjlrgarLMjyHstAsDgiGNOb8+M72v3PahCU
+maintainer's real root key: SHA256:zhoZFNwdSt8g0+Nz1WfyJ4zEYlnG4/0HQpd9FgHuz0I   attacker root key: SHA256:MaRwBrjxn7l6A2cMnehO2J971At846RYri23MYltydI
+=> a consumer who pinned the maintainer's root key out of band would notice; a first-time consumer trusts what it is served.

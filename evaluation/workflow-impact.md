@@ -1,6 +1,7 @@
 # What it costs a project to adopt this
 
-Run 2026-08-12. Measures Objective 3's commitment to assess the system's impact on
+Run 2026-08-12; template counts and manual steps re-measured 2026-12-03 on the
+2.0.0 templates. Measures Objective 3's commitment to assess the system's impact on
 developer release workflows, using the three proxies Chapter 3 specifies.
 
 The comparator, also from Chapter 3, is Tamanna et al.'s finding that
@@ -11,25 +12,27 @@ documented barrier, not a claim of zero friction.
 
 ## Integration effort
 
-The line counts below are from the current files contained in the `v1.0.1` final
-freeze.
+The line counts below are from the 2.0.0 templates.
 
 | Measure | Value |
 | --- | --- |
 | New files a project must add | 2 (one workflow file, one manifest) |
 | Existing project files that must change | 0 |
-| GitHub Actions anchor template | 62 nonblank, non-comment lines; 73 nonblank lines |
-| GitLab CI anchor template | 32 nonblank, non-comment lines; 36 nonblank lines |
+| GitHub Actions anchor template | 63 nonblank, non-comment lines; 80 nonblank lines |
+| GitLab CI anchor template | 36 nonblank, non-comment lines; 50 nonblank lines |
 | Lines of manifest for a project with no build extras | 7 |
-| Repository secrets required | 1 (`ANCHOR_DEPLOYER_KEY`) |
+| Protected environment | 1 (`provenance-release`), holding the recording key, with required reviewers and a `v*` tag rule |
+| Secrets required | 1 (`ANCHOR_DEPLOYER_KEY`), stored on the environment rather than the repository |
 | Repository variables required | 1 (`GPA_NETWORKS`) |
 | One-time registry transactions | 2 per network (`registerProject`, `allowlistAdd`); 6 for the evaluated three-network configuration |
 | Funding or bridging | Separate operation per network where the submitting account needs funds; not included in the registry count |
-| Time from tag push to verified anchor | 49 s on this repository, of which ~12 s is submission to three chains. Not constant: see below |
+| Time from tag push to verified anchor | 49 s on this repository, of which ~12 s is submission to three chains, measured on the 1.0.x template without a reviewer. With the reviewer rule, add the time until someone approves. Not constant: see below |
 
-The optional GitHub templates contain 54 nonblank, non-comment lines for weekly
+The optional GitHub templates contain 55 nonblank, non-comment lines for weekly
 snapshots and 25 for daily re-verification, plus one snapshot variable
-(`GPA_SNAPSHOT_REF`). Their GitLab twins contain 19 and 13.
+(`GPA_SNAPSHOT_REF`). Their GitLab twins contain 25 and 13. The snapshot job
+uses the same environment, because the registry allowlist does not separate
+record kinds: a key that can write snapshots can also write release records.
 Neither mechanism is required.
 
 ## What is fixed and what varies
@@ -61,9 +64,11 @@ how: its toolchain, its dependencies, its assumptions about the machine. The
 integration cost measured here has no such dependency. The anchoring workflow
 does not invoke the project's build. This isolates commitment generation from
 project build scripts, but it does not close every part of the XZ Utils attack.
-Artifact verification still permits manifest-declared generated paths, and
-schema version 1 does not authenticate the contents of those paths. See
-`ladisa-coverage.md` for the resulting conditional classification.
+Artifact verification still permits manifest-declared generated paths. A schema
+2 manifest records each declared file's digest, so different bytes fail, but
+it cannot show the declared file was produced honestly. A compiled binary is not
+checked at all. See `ladisa-coverage.md` for the resulting conditional
+classification.
 
 The sampled repositories carry between 2 and 16 existing workflow files each.
 Adoption adds one more alongside them and leaves the rest untouched.
@@ -72,8 +77,9 @@ Adoption adds one more alongside them and leaves the rest untouched.
 
 | Measure | Result |
 | --- | --- |
-| New manual steps per release | 0. The workflow triggers on tag push. |
-| Must a release wait for anchor confirmation? | No. Anchoring runs alongside the release and blocks nothing. |
+| New manual steps per release | 1: a reviewer approves the recording job in the `provenance-release` environment. The job itself triggers on tag push. A project can drop the reviewer rule and return to 0, at the cost of the key being usable by any tag push |
+| Must a release wait for anchor confirmation? | No. Anchoring runs alongside the release and blocks nothing. The record is written once the reviewer approves |
+| Re-runs of the recording job | No extra transaction when the tag is unchanged; refused when the tag has moved |
 | Noise burden | Not established end to end. Precise manifests cleared all added paths in two published tarballs, but legitimate omissions remained |
 
 The asynchrony point is load-bearing and is supported by `latency-series.md`
@@ -98,7 +104,7 @@ report adoption difficulty rather than a line count.
 What their respondents found hard was making an existing build reproducible, which
 means changing how a project builds. Nothing here asks that. A project keeps its
 build exactly as it is, adds a workflow that does not touch it, and declares any
-files its build legitimately adds. The starting point is two files and two
+files its build legitimately adds. The starting point is two files, one protected environment and two
 one-off registry transactions per network, which is six registry transactions for
 the evaluated three-network configuration. Funding or bridging is separate where
 needed. The manifest grows when a project has generated extras.

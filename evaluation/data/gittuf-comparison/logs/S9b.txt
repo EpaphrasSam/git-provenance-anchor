@@ -1,0 +1,46 @@
+### S9b as S9, but the record is forced (stolen key used directly, or an edited workflow passing --allow-rerecord)
+malicious commit M=a683b2fbc6fe79d7ec7215461adb680fe3d89466
+$ git tag -f v2.0.0 a683b2fbc6fe79d7ec7215461adb680fe3d89466
+Updated tag 'v2.0.0' (was d5ded1e)
+[exit 0]
+$ git push -q --force origin refs/tags/v2.0.0
+[exit 0]
+--- record written again with the moved tree ---
+$ gpa anchor --tag v2.0.0 --network benchLocal --allow-rerecord
+ref=v2.0.0 kind=TAG
+tree=254335693cd2e3e46df86142a6af3b947b14dbbd
+bytes32=0x000000000000000000000000254335693cd2e3e46df86142a6af3b947b14dbbd
+anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
+  tx=0x63c212b1fe0deff3152f2dcb91d4783cd5166713ca77bbcdfbeb90f73f8cd79a status=1
+[exit 0]
+--- fresh consumer ---
+v2.0.0 -> content: MALICIOUS payload
+$ gpa reverify --network benchLocal --repo .
+status: fail
+benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0: superseded current=254335693cd2e3e46df86142a6af3b947b14dbbd anchored=254335693cd2e3e46df86142a6af3b947b14dbbd first=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 (record written 2 times; current matches only the latest record)
+[exit 1]
+$ gpa verify --ref v2.0.0 --tag v2.0.0 --network benchLocal
+status: superseded
+project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+tag: v2.0.0
+computed: 254335693cd2e3e46df86142a6af3b947b14dbbd
+benchLocal: rev=2 treeMatch=true tree=0x000000000000000000000000254335693cd2e3e46df86142a6af3b947b14dbbd
+  history: 2 revisions; first=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 latest=254335693cd2e3e46df86142a6af3b947b14dbbd matchesFirst=false
+The release record for v2.0.0 was written 2 times on benchLocal; the artifact matches only a later revision, not the first record
+[exit 1]
+$ gpa anchors --network benchLocal --all
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7 block=4 tx=0x21673144db377e9542e191087865925724abf3e015d356102de39eca15e2ddb1
+benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46 block=5 tx=0x14aaafa98fa9b75cd42d1cf8da27b7e34d0c297c1392aa37c32cc95af9c43356
+benchLocal TAG v2.0.0 rev=2 tree=0x000000000000000000000000254335693cd2e3e46df86142a6af3b947b14dbbd block=6 tx=0x63c212b1fe0deff3152f2dcb91d4783cd5166713ca77bbcdfbeb90f73f8cd79a
+[exit 0]
+--- the genuine release, from an earlier copy, against the same chain ---
+$ gpa verify --ref v2.0.0 --tag v2.0.0 --network benchLocal
+status: superseded
+project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+tag: v2.0.0
+computed: 0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal: rev=2 treeMatch=false tree=0x000000000000000000000000254335693cd2e3e46df86142a6af3b947b14dbbd
+  history: 2 revisions; first=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 latest=254335693cd2e3e46df86142a6af3b947b14dbbd matchesFirst=true
+The release record for v2.0.0 was written 2 times on benchLocal; the artifact matches the first record, and later revisions differ
+[exit 1]

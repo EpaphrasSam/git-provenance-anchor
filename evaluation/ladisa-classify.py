@@ -51,15 +51,15 @@ DECIDE = {
  "AV-501": ("out-of-scope", "no-counterpart",
    "Claiming an unclaimed or removed reference supplies a package that was never anchored by the legitimate project."),
  "AV-502": ("detectable-conditional", "artifact-type",
-   "Masking, interception, DNS poisoning and URL tampering substitute an object for the legitimate package. A substituted source archive can reconstruct to a different tree and fail comparison. A substituted binary, or content at a declared generated-extra path, is not authenticated. The position does not fix the artifact type, so the outcome is conditional."),
+   "Masking, interception, DNS poisoning and URL tampering substitute an object for the legitimate package. A substituted source archive can reconstruct to a different tree and fail comparison. A substituted binary is not authenticated. Content at a declared generated path is checked only when the manifest records its digest (schema 2). The position does not fix the artifact type, so the outcome is conditional."),
  "AV-509": ("out-of-scope", "no-counterpart",
    "Dependency-resolution abuse, including dependency confusion, makes the resolver select a different package. Verification is bound to the project identifier, so the genuine project's anchor is not contradicted."),
  "AV-503": ("partial", "detectable-by-presence",
    "Blocking an update leaves the consumer on a genuine older release, so there is no hash mismatch. The anchor history is public and append-only, so a newer anchored release is visible on chain even when the registry hides it. Detection requires an active check rather than a passive one."),
  "AV-504": ("detectable-conditional", "artifact-type",
-   "Publishing with registry credentials can produce a source archive that differs from the anchored tag tree, and that case can mismatch. A malicious binary, declared generated-extra content, or malicious code tagged and anchored first does not. The position does not fix which object was published, so the outcome is conditional. Compromise of the anchoring key remains the named blind spot and is out of scope."),
+   "Publishing with registry credentials can produce a source archive that differs from the anchored tag tree, and that case can mismatch. A malicious binary, or malicious code tagged and anchored first, does not. Declared generated content mismatches only under a schema 2 manifest. The position does not fix which object was published, so the outcome is conditional. Compromise of the anchoring key remains the named blind spot and is out of scope."),
  "AV-505": ("detectable-conditional", "artifact-type",
-   "Content replaced on the hosting system after an honest anchor can fail comparison when the verifier reconstructs a source archive. A replaced binary or declared generated-extra content is not authenticated. The position does not fix the artifact type, so the outcome is conditional."),
+   "Content replaced on the hosting system after an honest anchor can fail comparison when the verifier reconstructs a source archive. A replaced binary is not authenticated. Replaced content at a declared generated path fails only under a schema 2 manifest. The position does not fix the artifact type, so the outcome is conditional."),
 }
 INTERNAL = {"AV-000", "AV-001", "AV-300", "AV-500"}
 

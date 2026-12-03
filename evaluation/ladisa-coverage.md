@@ -1,6 +1,9 @@
 # Attack coverage against the Ladisa et al. taxonomy
 
-Run 2026-08-12. Full classification: `data/ladisa-classification.csv`, one row per
+Run 2026-08-12; re-run 2026-12-03 against the 2.0.0 verifier. The counts did not
+change. The rationale for three conditional positions now says that declared
+generated files are checked under a schema 2 manifest; they stay conditional
+because a compiled binary is still not checked. Full classification: `data/ladisa-classification.csv`, one row per
 node instance. Run `python3 evaluation/ladisa-classify.py` from the repository
 root. If `taxonomy.json` and `references.json` are not available locally, the
 script requires network access and fetches both files from the pinned SAP commit
@@ -96,11 +99,11 @@ and whether the changed content crosses the manifest boundary.
 Source-level build tampering is detectable when it changes tracked content or
 introduces an undeclared path, because the distributed artifact then conflicts
 with the anchored tree and its manifest. This covers an XZ Utils-shaped attack
-only under that condition. Schema v1 does not authenticate content substituted at
-a manifest-declared generated-extra path, so that case can pass comparison even
-when the distributed artifact is source-level. The two-contents run in
-`generated-extra-adversary.md` is that case: both payloads returned
-`pass_with_extras`. A build that alters only a
+only under that condition. Content at a manifest-declared generated path is
+checked only when the manifest records that file's digest (schema 2). Under a
+schema 1 manifest the same substitution passes comparison, reported as
+`pass_with_unchecked_extras`; under schema 2 it fails. Both runs are in
+`generated-extra-adversary.md`. A build that alters only a
 **compiled binary** also produces no mismatch, because nothing verifies that a
 binary corresponds to its source. That is the SolarWinds shape, and it is not
 detected; it needs reproducible builds or build attestation, both out of scope by
@@ -157,7 +160,8 @@ force-moved tag pattern of the tj-actions incident, which is demonstrated workin
 on Arbitrum Sepolia, OP Sepolia and zkSync Sepolia in `tag-retargeting.md`.
 Interception, DNS poisoning, URL tampering, publication with registry
 credentials, and substitution inside the hosting system are conditional: a
-source archive can mismatch, and a binary or declared generated extra does not.
+source archive can mismatch, and a binary does not. A declared generated file
+mismatches only under a schema 2 manifest.
 Dependency-resolution abuse selects a different package and is out of scope.
 Source-level build injection when it changes tracked content or introduces an
 undeclared path is conditional for the same artifact-type reason. And, partially, update-blocking:
@@ -185,7 +189,10 @@ history is ordered through an incentive-bearing consensus protocol.
 
 Both share the same blind spot, and it is the one this rubric names at step 1: an
 attacker holding the signing credential produces records that verify correctly in
-either system.
+either system. For a release that already has a record, the framework narrows
+this: a second record for the same tag is reported as `superseded`, with the
+first record shown, so rewriting an existing release is visible. A new release
+recorded with the stolen key still verifies.
 
 ## Limitations
 

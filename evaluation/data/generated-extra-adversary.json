@@ -1,42 +1,104 @@
 {
-  "collectedAt": "2026-09-16T17:05:11.884Z",
-  "method": "Local Git fixture with hello.txt tracked. Schema v1 manifest declares payload.txt. Two artifacts differ only at that path. Stubbed on-chain tree hash. No live network.",
-  "gitTree": "aaa96ced2d9a1c8e72c56b253a0e2fe78393feb7",
+  "collectedAt": "2026-12-03T18:20:37.237Z",
+  "version": "2.0.0",
+  "method": "Tagged repository tracks hello.txt and .provenance-manifest.json, which declares payload.txt. Artifacts add the generated file; verification reads the manifest inside each artifact. Stubbed on-chain tree hash. No live network.",
   "extraPath": "payload.txt",
   "extraA": {
     "body": "payload-one\\n",
-    "sha256": "0xd1c45e9e0a9b1710f41918f7f12a4316812dfaf0984612f0d176eb8f84b6b019"
+    "sha256": "d1c45e9e0a9b1710f41918f7f12a4316812dfaf0984612f0d176eb8f84b6b019"
   },
   "extraB": {
     "body": "payload-TWO\\n",
-    "sha256": "0x8a97baacc203526216dfca7758ce2a4a39a4c331672f10364b1ea8c283498fe0"
+    "sha256": "8a97baacc203526216dfca7758ce2a4a39a4c331672f10364b1ea8c283498fe0"
   },
-  "artifactA": {
-    "status": "pass_with_extras",
-    "computedTreeHash": "aaa96ced2d9a1c8e72c56b253a0e2fe78393feb7",
-    "usedExtras": [
-      "payload.txt"
-    ],
-    "message": "Artifact matches after allowing 1 declared extra path(s)"
+  "schema1": {
+    "schemaVersion": 1,
+    "gitTree": "e84bb4a4b1743da6329df7f3851ef7a9dd18f5a4",
+    "artifactA_declaredBytes": {
+      "status": "pass_with_unchecked_extras",
+      "manifestSource": "artifact",
+      "extraDigests": [],
+      "message": "Artifact matches after allowing 1 declared path(s); a schema 1 manifest records no digests, so their contents were not checked"
+    },
+    "artifactB_otherBytesSamePath": {
+      "status": "pass_with_unchecked_extras",
+      "manifestSource": "artifact",
+      "extraDigests": [],
+      "message": "Artifact matches after allowing 1 declared path(s); a schema 1 manifest records no digests, so their contents were not checked"
+    },
+    "artifactB_manifestRewrittenToMatch": {
+      "status": "pass_with_unchecked_extras",
+      "manifestSource": "artifact",
+      "extraDigests": [],
+      "message": "Artifact matches after allowing 1 declared path(s); a schema 1 manifest records no digests, so their contents were not checked"
+    },
+    "undeclaredExtra": {
+      "status": "fail",
+      "manifestSource": "artifact",
+      "extraDigests": [],
+      "message": "Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)"
+    },
+    "trackedContentSwap": {
+      "status": "fail",
+      "manifestSource": "artifact",
+      "extraDigests": [],
+      "message": "Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)"
+    }
   },
-  "artifactB": {
-    "status": "pass_with_extras",
-    "computedTreeHash": "aaa96ced2d9a1c8e72c56b253a0e2fe78393feb7",
-    "usedExtras": [
-      "payload.txt"
-    ],
-    "message": "Artifact matches after allowing 1 declared extra path(s)"
+  "schema2": {
+    "schemaVersion": 2,
+    "gitTree": "4ba65b70956ae61a5c7e514d192f8a77c1d7b8cf",
+    "artifactA_declaredBytes": {
+      "status": "pass_with_extras",
+      "manifestSource": "artifact",
+      "extraDigests": [
+        {
+          "path": "payload.txt",
+          "expected": "d1c45e9e0a9b1710f41918f7f12a4316812dfaf0984612f0d176eb8f84b6b019",
+          "actual": "d1c45e9e0a9b1710f41918f7f12a4316812dfaf0984612f0d176eb8f84b6b019",
+          "ok": true
+        }
+      ],
+      "message": "Artifact matches after allowing 1 declared file(s), each matching its recorded digest"
+    },
+    "artifactB_otherBytesSamePath": {
+      "status": "fail",
+      "manifestSource": "artifact",
+      "extraDigests": [
+        {
+          "path": "payload.txt",
+          "expected": "d1c45e9e0a9b1710f41918f7f12a4316812dfaf0984612f0d176eb8f84b6b019",
+          "actual": "8a97baacc203526216dfca7758ce2a4a39a4c331672f10364b1ea8c283498fe0",
+          "ok": false
+        }
+      ],
+      "message": "Declared file payload.txt does not match its recorded digest"
+    },
+    "artifactB_manifestRewrittenToMatch": {
+      "status": "fail",
+      "manifestSource": "artifact",
+      "extraDigests": [],
+      "message": "Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)"
+    },
+    "undeclaredExtra": {
+      "status": "fail",
+      "manifestSource": "artifact",
+      "extraDigests": [],
+      "message": "Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)"
+    },
+    "trackedContentSwap": {
+      "status": "fail",
+      "manifestSource": "artifact",
+      "extraDigests": [],
+      "message": "Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)"
+    }
   },
-  "undeclaredExtra": {
-    "status": "fail",
-    "message": "Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)"
-  },
-  "trackedContentSwap": {
-    "status": "fail",
-    "message": "Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)"
-  },
-  "schemaV1AcceptsBothDeclaredPayloads": true,
-  "schemaV1RejectsUndeclaredExtra": true,
-  "schemaV1RejectsTrackedSwap": true,
-  "schemaV2NotImplemented": true
+  "summary": {
+    "schema1AcceptsOtherBytesAtDeclaredPath": true,
+    "schema2AcceptsDeclaredBytes": true,
+    "schema2RejectsOtherBytesAtDeclaredPath": true,
+    "schema2RejectsRewrittenManifest": true,
+    "bothRejectUndeclaredExtra": true,
+    "bothRejectTrackedSwap": true
+  }
 }

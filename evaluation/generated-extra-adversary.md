@@ -1,77 +1,57 @@
-# Generated-extra adversarial boundary (schema v1)
+# Generated files at declared paths
 
-Collected 2026-09-16. Local fixture only. Raw ledger:
-`data/generated-extra-adversary.json`.
-Reproduce: `npm run extras:adversary`. Stubbed on-chain tree hash. No live
-network. Tag `v1.0.1` is unchanged.
+Collected 2026-12-03 with `git-provenance-anchor` 2.0.0. Local fixture only.
+Raw ledger: `data/generated-extra-adversary.json`.
+Reproduce: `npm run extras:adversary`. Stubbed on-chain tree hash. No live network.
 
-Row 1b in `functional-validation.md` swaps content at a path that already
-exists in the anchored Git tree. This record does the case that row left open:
-two different files at one manifest-declared generated-extra path.
+Row 1b in `functional-validation.md` swaps content at a path that already exists
+in the recorded Git tree. This record covers the case that row leaves open:
+different bytes at a path the manifest declares as a generated file.
 
 ## Method
 
-Temporary Git repository with one tracked file, `hello.txt`. Anchored tree
-`aaa96ced2d9a1c8e72c56b253a0e2fe78393feb7`. Schema v1 manifest declares
-`payload.txt` (reason and source only). Two artifacts copy `hello.txt` and add
-`payload.txt`:
+A temporary Git repository tracks `hello.txt` and its `.provenance-manifest.json`.
+The manifest declares one generated file, `payload.txt`, which is not in Git. The
+tag's tree is the recorded tree. Each release artifact contains the tracked files
+plus `payload.txt`, and verification reads the manifest inside the artifact. That
+manifest is part of the recorded tree, so a matching record authenticates it.
 
-| Artifact | `payload.txt` bytes | SHA-256 of those bytes |
+The same cases run twice: with a schema 1 manifest (path, reason, source) and with
+a schema 2 manifest (the same fields plus the SHA-256 of the file's bytes).
+
+| Artifact | `payload.txt` bytes | SHA-256 |
 | --- | --- | --- |
-| A | `payload-one\n` | `0xd1c45e9e0a9b1710f41918f7f12a4316812dfaf0984612f0d176eb8f84b6b019` |
-| B | `payload-TWO\n` | `0x8a97baacc203526216dfca7758ce2a4a39a4c331672f10364b1ea8c283498fe0` |
+| A, the declared bytes | `payload-one\n` | `d1c45e9e0a9b1710f41918f7f12a4316812dfaf0984612f0d176eb8f84b6b019` |
+| B, other bytes | `payload-TWO\n` | `8a97baacc203526216dfca7758ce2a4a39a4c331672f10364b1ea8c283498fe0` |
 
-Controls: the same extra with an empty extras list, and a swap of `hello.txt`
-with the extra declared.
+Further cases: artifact B with its manifest rewritten to declare B's digest; an
+extra file `other.txt` that the manifest does not declare; and a changed tracked
+`hello.txt`.
 
 ## Result
 
-| Case | Status |
-| --- | --- |
-| Artifact A, extra declared | `pass_with_extras` |
-| Artifact B, extra declared | `pass_with_extras` |
-| Artifact A, extra undeclared | `fail` |
-| Tracked `hello.txt` swapped | `fail` |
+| Case | Schema 1 | Schema 2 |
+| --- | --- | --- |
+| A, declared bytes | `pass_with_unchecked_extras` | `pass_with_extras` |
+| B, other bytes at the declared path | `pass_with_unchecked_extras` | `fail`: declared file does not match its recorded digest |
+| B with the manifest rewritten to match | `pass_with_unchecked_extras` | `fail`: tree differs from the record |
+| Undeclared extra file | `fail` | `fail` |
+| Tracked `hello.txt` changed | `fail` | `fail` |
 
-After exclusion, both A and B reconstructed the same tree as Git. Schema v1
-authorises the path, not the bytes. A substituted extra at an already declared
-path is accepted. An undeclared extra is not. A changed tracked file is not.
+Schema 1 authorises a path, not bytes, so A and B are indistinguishable to it, and
+the verifier now says so in the status. Schema 2 binds the bytes: B fails on its
+digest, and an attacker cannot repair that by editing the manifest, because the
+manifest is inside the recorded tree and any edit changes the tree.
 
-That is the schema v1 boundary, measured. It is not a defect in the hasher. The
-manifest schema stores path, reason, and source. There is no expected digest to
-disagree with.
+## What schema 2 does not settle
 
-## Schema v2 (specified, not implemented)
+Schema 2 checks that the generated file is the one the maintainer declared when
+they tagged the release. It does not establish that the declared file was itself
+generated honestly. That depends on who produced the digest: a reproducible
+generation step, an attestation, or a maintainer recording a file they trust.
 
-Do not change `manifest-schema/provenance-manifest.schema.json`. Do not retag.
-The fields below are a design note for a later schema version.
-
-`schemaVersion` becomes `2`. A hashed extra is a concrete relative path (no glob
-metacharacters) plus:
-
-```json
-{
-  "path": "payload.txt",
-  "reason": "generated file absent from the Git tree",
-  "source": "release build",
-  "digestAlgorithm": "sha256",
-  "digest": "0xd1c45e9e0a9b1710f41918f7f12a4316812dfaf0984612f0d176eb8f84b6b019"
-}
-```
-
-`digest` is SHA-256 of the file bytes, 0x-prefixed lowercase hex, 64 hex
-characters. It is not a Git blob id. The extra is not in Git, so a Git object
-header would add nothing. The digest lives in the anchored manifest, which is
-how the expected extra is committed without putting the extra in the tree.
-
-Verification would still strip extras and compare the remaining tree, then hash
-each concrete extra path and fail on a digest mismatch. Under that rule,
-artifact A would pass against the digest above and artifact B would fail.
-
-Globs stay path-only, as in schema v1, unless each matched file has its own
-digest row. Directory extras that need authentication are listed file by file.
-
-Who writes the digest is a separate trust question (reproducible build,
-attestation, or a human recording a known-good extra). Schema v2 only binds the
-bytes once that digest is in the anchored tree. That work is not in this
-evaluation and is not deployed.
+Schema 2 declares single files only. A project that publishes many generated
+files declares each one; `gpa extras add <file>...` computes and records the
+digests. The two published tarballs in `tarball-sweep.md` would need 43 entries
+(curl) and 237 entries (libarchive), where schema 1 covered them with a few
+globs.

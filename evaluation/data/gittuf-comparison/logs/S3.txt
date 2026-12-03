@@ -1,0 +1,39 @@
+### S3 freeze: the forge hides release 2 (tag deleted, main and RSL rewound to the release-1 state)
+rewinding RSL to entry de9765dca25587baaa89a9ccdc368f0def91086a (the v1.0.0 record)
+$ git -C <work>/forge/proj.git update-ref -d refs/tags/v2.0.0
+[exit 0]
+$ git -C <work>/forge/proj.git update-ref refs/heads/main d89348301bc6a99f7c383f3c9f5e0d80ec00aee4
+[exit 0]
+$ git -C <work>/forge/proj.git update-ref refs/gittuf/reference-state-log de9765dca25587baaa89a9ccdc368f0def91086a
+[exit 0]
+--- consumer using gittuf (fresh gittuf clone) ---
+$ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
+[exit 0]
+v2.0.0 -> commit MISSING  content: n/a
+$ gittuf verify-ref refs/tags/v1.0.0
+[exit 0]
+$ gittuf verify-ref refs/tags/v2.0.0
+Error: unable to find RSL entry
+[exit 1]
+$ gittuf verify-ref refs/heads/main
+[exit 0]
+--- consumer using gpa (plain git clone, then reverify against the chain) ---
+$ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
+[exit 0]
+v2.0.0 -> commit MISSING  content: n/a
+$ gpa reverify --network benchLocal --repo .
+status: fail
+benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0: missing_ref anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 (git rev-parse failed (windows): fatal: ambiguous argument 'v2.0.0^{tree}': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+)
+[exit 1]
+$ gpa anchors --network benchLocal
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 0]
+--- for comparison: gittuf asked about a tag that never existed ---
+$ gittuf verify-ref refs/tags/v9.9.9
+Error: unable to find RSL entry
+[exit 1]

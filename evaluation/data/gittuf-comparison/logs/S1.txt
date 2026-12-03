@@ -1,0 +1,31 @@
+### S1 tag retarget with a stolen push token (tj-actions pattern); attacker does not touch gittuf metadata
+malicious commit M=a683b2fbc6fe79d7ec7215461adb680fe3d89466
+$ git tag -f v2.0.0 a683b2fbc6fe79d7ec7215461adb680fe3d89466
+Updated tag 'v2.0.0' (was d5ded1e)
+[exit 0]
+$ git push -q --force origin refs/tags/v2.0.0
+[exit 0]
+--- consumer using gittuf (fresh gittuf clone) ---
+$ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
+[exit 0]
+v2.0.0 -> commit a683b2fbc6fe79d7ec7215461adb680fe3d89466  content: MALICIOUS payload
+$ gittuf verify-ref refs/tags/v1.0.0
+[exit 0]
+$ gittuf verify-ref refs/tags/v2.0.0
+Error: current state of Git reference does not match latest RSL entry
+[exit 1]
+$ gittuf verify-ref refs/heads/main
+[exit 0]
+--- consumer using gpa (plain git clone, then reverify against the chain) ---
+$ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
+[exit 0]
+v2.0.0 -> commit a683b2fbc6fe79d7ec7215461adb680fe3d89466  content: MALICIOUS payload
+$ gpa reverify --network benchLocal --repo .
+status: fail
+benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0: moved current=254335693cd2e3e46df86142a6af3b947b14dbbd anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 1]
+$ gpa anchors --network benchLocal
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 0]

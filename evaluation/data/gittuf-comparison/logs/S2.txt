@@ -1,0 +1,34 @@
+### S2 rollback: v2.0.0 repointed to the GENUINE, maintainer-signed v1.0.0 commit
+$ git tag -f v2.0.0 d89348301bc6a99f7c383f3c9f5e0d80ec00aee4
+Updated tag 'v2.0.0' (was d5ded1e)
+[exit 0]
+$ git push -q --force origin refs/tags/v2.0.0
+[exit 0]
+--- does a plain signature check notice? ---
+$ git verify-commit refs/tags/v2.0.0
+Good "git" signature for maintainer@example.test with ECDSA key SHA256:ImGSIuqQIoba4RTbuirOOKPxEsyCSKaVvpPJE2iu9kI
+[exit 0]
+--- consumer using gittuf (fresh gittuf clone) ---
+$ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
+[exit 0]
+v2.0.0 -> commit d89348301bc6a99f7c383f3c9f5e0d80ec00aee4  content: app version 1
+$ gittuf verify-ref refs/tags/v1.0.0
+[exit 0]
+$ gittuf verify-ref refs/tags/v2.0.0
+Error: current state of Git reference does not match latest RSL entry
+[exit 1]
+$ gittuf verify-ref refs/heads/main
+[exit 0]
+--- consumer using gpa (plain git clone, then reverify against the chain) ---
+$ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
+[exit 0]
+v2.0.0 -> commit d89348301bc6a99f7c383f3c9f5e0d80ec00aee4  content: app version 1
+$ gpa reverify --network benchLocal --repo .
+status: fail
+benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0: moved current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 1]
+$ gpa anchors --network benchLocal
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 0]

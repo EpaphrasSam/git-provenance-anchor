@@ -1,0 +1,38 @@
+### S6b as S6, but the attacker also points the manifest at a NEW on-chain project they control and anchors the malicious tags
+$ gpa init --label bench-project-official --force
+Wrote <work>/attacker/.provenance-manifest.json
+projectId=0x17c3100d5c0ccbeb8b5902e4f5d56a510db5a09330aa6a032f60c0ee2c4c4578
+[exit 0]
+$ gpa register --network benchLocal
+registering on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3) as 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC...
+  tx=0x8a930ff596e82b7c19085b37b1f24fd095254f4601f84b1d92ae39edaf59737f status=1
+[exit 0]
+$ gpa allowlist add 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC --network benchLocal
+benchLocal: allowlistAdd 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC tx=0x9aa37a54f10354ea4bda6a909dfbc644679336f94ad6fa3347cb617a1c0c8c93
+[exit 0]
+$ gpa anchor --tag v1.0.0 --network benchLocal
+ref=v1.0.0 kind=TAG
+tree=18f868f884cad614267af10fcf4d62258377c355
+bytes32=0x00000000000000000000000018f868f884cad614267af10fcf4d62258377c355
+anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
+  tx=0xdb2097c302ec461e35ad0b2b6023a045b071ebe77e01c2bcc9a714784669a116 status=1
+[exit 0]
+$ gpa anchor --tag v2.0.0 --network benchLocal
+ref=v2.0.0 kind=TAG
+tree=29da9960dd7d435aa214127f0ec32c5205a9d2ee
+bytes32=0x00000000000000000000000029da9960dd7d435aa214127f0ec32c5205a9d2ee
+anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
+  tx=0x382e2ef4fbba74a4e122e88a3116a114baea9ab7b3ba7db8df49742f03a55f61 status=1
+[exit 0]
+--- consumer A trusts the project id found in the (replaced) repository's manifest ---
+$ gpa reverify --network benchLocal --repo .
+status: pass
+benchLocal TAG v1.0.0: ok current=18f868f884cad614267af10fcf4d62258377c355 anchored=18f868f884cad614267af10fcf4d62258377c355
+benchLocal TAG v2.0.0: ok current=29da9960dd7d435aa214127f0ec32c5205a9d2ee anchored=29da9960dd7d435aa214127f0ec32c5205a9d2ee
+[exit 0]
+--- consumer B uses the project id it already knew (keccak256 of the project's name, first registered by the real owner) ---
+$ gpa reverify --network benchLocal --repo . --project 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+status: fail
+benchLocal TAG v1.0.0: moved current=18f868f884cad614267af10fcf4d62258377c355 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+benchLocal TAG v2.0.0: moved current=29da9960dd7d435aa214127f0ec32c5205a9d2ee anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+[exit 1]
