@@ -24,6 +24,9 @@ jobs:
     # must be started from the tag ("Use workflow from"), not from a branch. Required
     # reviewers on the environment are optional.
     environment: provenance-release
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      written: ${{ steps.record.outputs.written }}
     steps:
       - name: Resolve target tag
         id: target
@@ -76,20 +79,67 @@ jobs:
         run: npm install -g git-provenance-anchor@2.0.0
 
       - name: Submit anchors
+        id: record
         env:
           ANCHOR_DEPLOYER_KEY: ${{ secrets.ANCHOR_DEPLOYER_KEY }}
           GPA_NETWORKS: ${{ vars.GPA_NETWORKS }}
+          TAG: ${{ steps.target.outputs.tag }}
+          TREE: ${{ steps.tree.outputs.tree }}
+          SBOM_HASH: ${{ steps.sbom.outputs.hash }}
         run: |
-          gpa anchor \
-            --tag "${{ steps.target.outputs.tag }}" \
-            --tree-hash "${{ steps.tree.outputs.tree }}" \
-            --sbom-hash "${{ steps.sbom.outputs.hash }}"
+          set -euo pipefail
+          gpa anchor --tag "$TAG" --tree-hash "$TREE" --sbom-hash "$SBOM_HASH" | tee anchor.log
+          # Networks where this job wrote the record. A network that already holds this tree
+          # (for example, written by the other CI platform first) is skipped.
+          WRITTEN=$(sed -n 's/^anchoring on \([^ ]*\) .*/\1/p' anchor.log | tr '\n' ' ' | xargs)
+          echo "written=${WRITTEN}" >> "$GITHUB_OUTPUT"
+          echo "written by this job: ${WRITTEN:-none}"
 
-      - name: Verify the anchor we just wrote
+      - name: Verify the record
         env:
           GPA_NETWORKS: ${{ vars.GPA_NETWORKS }}
+          TAG: ${{ steps.target.outputs.tag }}
+          WRITTEN: ${{ steps.record.outputs.written }}
         run: |
-          gpa verify \
-            --ref "${{ steps.target.outputs.tag }}" \
-            --tag "${{ steps.target.outputs.tag }}" \
-            --sbom sbom.cdx.json
+          set -euo pipefail
+          # The tree, on every configured network.
+          gpa verify --ref "$TAG" --tag "$TAG"
+          # The SBOM, only where this job wrote the record. Elsewhere the stored SBOM hash
+          # came from an earlier run, and Syft never writes the same bytes twice (each SBOM
+          # carries a timestamp and a random serial number).
+          for n in $WRITTEN; do
+            gpa verify --ref "$TAG" --tag "$TAG" --network "$n" --sbom sbom.cdx.json
+          done
+
+  publish-sbom:
+    # CI artifacts expire (90 days at most on public repositories). Keep the SBOM whose
+    # hash this run recorded as a release file instead. Only the job that wrote the record
+    # publishes, so the file always matches the chain. Anyone can keep further copies;
+    # each one is checked against the recorded hash.
+    needs: anchor
+    if: needs.anchor.outputs.written != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the recorded SBOM
+        uses: actions/download-artifact@v4
+        with:
+          name: sbom-${{ needs.anchor.outputs.tag }}
+
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.anchor.outputs.tag }}
+        run: |
+          set -euo pipefail
+          ASSET="sbom-${TAG}.cdx.json"
+          cp sbom.cdx.json "$ASSET"
+          # Never overwrites: upload fails if the release already has this file.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET"
+          else
+            gh release create "$TAG" "$ASSET" --verify-tag --title "$TAG" \
+              --notes "Release record on chain. Check this SBOM with: gpa verify --ref $TAG --tag $TAG --sbom $ASSET"
+          fi

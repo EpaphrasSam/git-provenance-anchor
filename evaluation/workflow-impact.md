@@ -18,12 +18,13 @@ The line counts below are from the 2.0.0 templates.
 | --- | --- |
 | New files a project must add | 2 (one workflow file, one manifest) |
 | Existing project files that must change | 0 |
-| GitHub Actions anchor template | 63 nonblank, non-comment lines; 90 nonblank lines |
-| GitLab CI anchor template | 34 nonblank, non-comment lines; 52 nonblank lines |
+| GitHub Actions anchor template | 100 nonblank, non-comment lines; 138 nonblank lines (two jobs: record, publish SBOM) |
+| GitLab CI anchor template | 45 nonblank, non-comment lines; 70 nonblank lines |
 | Lines of manifest for a project with no build extras | 7 |
 | One-time platform settings, GitHub | 1 environment (`provenance-release`, `v*` tags only) holding the key as an environment secret; 1 tag ruleset on `refs/tags/v*` that only repository admins bypass. Required reviewers optional |
 | One-time platform settings, GitLab | `v*` protected tags (Maintainers only); the key as a masked, protected variable |
 | Secrets required | 1 (`ANCHOR_DEPLOYER_KEY`), on the environment rather than the repository |
+| Where the SBOM file is kept | GitHub: a file on the release; GitLab: the project's package registry. CI artifacts expire (GitHub at most 90 days on public repositories, GitLab.com 30 days by default) |
 | Repository variables required | 1 (`GPA_NETWORKS`) |
 | One-time registry transactions | 2 per network (`registerProject`, `allowlistAdd`); 6 for the evaluated three-network configuration |
 | Funding or bridging | Separate operation per network where the submitting account needs funds; not included in the registry count |

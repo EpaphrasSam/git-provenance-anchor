@@ -59,6 +59,7 @@ operator tooling, not just documentation of this deployment.
 | `lfs-supplement.md` | One public LFS repo, labelled extra, not in the original twelve; `hashGitRef` matches Git and sees the pointer, not the LFS object | `npx ts-node --transpile-only scripts/lfs-supplement.ts` |
 | `generated-extra-adversary.md` | A schema 2 manifest rejects different bytes at a declared generated path, and editing the manifest to match fails on the tree; schema 1 reports such files as unchecked | `npm run extras:adversary` |
 | `gittuf-comparison.md` | Both systems on one bench, fifteen attack scenarios plus four release-record scenarios: what each detects for a fresh clone | `bash evaluation/data/gittuf-comparison/00_setup.sh`, then the scenario scripts |
+| `recording-step.md` | A second CI platform or a re-run on an already recorded tag skips the write and checks the tree only; a moved tag is still refused | `bash evaluation/data/recording-step/record-step.sh` on the bench |
 | `workflow-tamper-protection.md` | Which GitHub branch protection configuration actually prevents the anchoring workflow being edited, and which only appears to | manual `gh api` calls, recorded in the file |
 
 ## Raw data

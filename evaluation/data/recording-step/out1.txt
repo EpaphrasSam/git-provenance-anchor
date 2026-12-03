@@ -1,0 +1,21 @@
+ref=v2.1.0 kind=TAG
+tree=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+bytes32=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
+  tx=0xa67b996dd5083059769bed5aae78d87269d4f04c3c6535ea31637f0393e6cb09 status=1
+written by this job: benchLocal 
+status: pass
+project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+tag: v2.1.0
+computed: 0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal: rev=1 treeMatch=true tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+Artifact tree hash matches the on-chain anchor
+status: pass
+project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
+tag: v2.1.0
+computed: 0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+sbom: <work>/ci/sbom.cdx.json
+sbom sha256: 0xbdb7873ce3f533d9ed92db8d3e9e5a7548877c8d1dd78e8bf00930e2cc650573
+benchLocal: rev=1 treeMatch=true sbomMatch=true sbom=0xbdb7873ce3f533d9ed92db8d3e9e5a7548877c8d1dd78e8bf00930e2cc650573 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+Artifact tree hash matches the on-chain anchor
+exit=0

@@ -14,7 +14,12 @@ project's own build scripts. It checks out the tagged state, takes the tree hash
 hashes to the `AnchorRegistry` contract on each target network. The contract checks the sender is on
 that project's allowlist and records the submission permanently.
 
-Only hashes go on-chain, so the cost of anchoring does not depend on repository size.
+Only hashes go on-chain, so the cost of anchoring does not depend on repository size. The SBOM file
+itself is kept beside the release: on GitHub as a file on the release (`sbom-<tag>.cdx.json`), on
+GitLab in the project's package registry. CI artifacts are not used for this because they expire.
+Only the job that wrote the record publishes its SBOM. A second CI platform, or a re-run, that finds
+the tree already recorded skips the write and checks the tree only: Syft never produces the same
+SBOM bytes twice, so its own SBOM could not match the stored hash.
 
 **At verification time.** A consumer recomputes the tree hash from a downloaded artifact, reads the
 anchor from the chain — free and without permission — and compares. Files present in the artifact but
