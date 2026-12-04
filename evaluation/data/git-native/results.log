@@ -8,7 +8,6 @@ gpa: v2.0.0: matches its release record
 user has v2.0.0 -> app version 2
 --- user WITHOUT hook: plain git clone ---
 plain user has v2.0.0 -> app version 2
-
 ### G1 (S1) v2.0.0 moved to a malicious commit
 --- user WITH hook: git clone ---
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
@@ -21,7 +20,6 @@ fatal: ref updates aborted by hook
 no clone directory left behind
 --- user WITHOUT hook: plain git clone ---
 plain user has v2.0.0 -> MALICIOUS payload
-
 ### G1b as S1, but the malicious commit carries no manifest
 --- user WITH hook: git clone ---
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
@@ -34,7 +32,6 @@ fatal: ref updates aborted by hook
 no clone directory left behind
 --- user WITHOUT hook: plain git clone ---
 plain user has v2.0.0 -> MALICIOUS payload
-
 ### G2 (S2) v2.0.0 rolled back to the genuine v1.0.0 commit
 --- user WITH hook: git clone ---
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
@@ -47,7 +44,6 @@ fatal: ref updates aborted by hook
 no clone directory left behind
 --- user WITHOUT hook: plain git clone ---
 plain user has v2.0.0 -> app version 1
-
 ### G3 (S3a) v2.0.0 deleted on the forge
 == default: missing-release check off ==
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
@@ -63,13 +59,12 @@ gpa: recorded release(s) missing from this clone: v2.0.0
 --- user then runs gpa reverify ---
 $ gpa reverify --network benchLocal --project 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
 status: fail
-benchLocal TAG v1.0.0: ok current=56eb5f950bd50fb707ee81b20e6d0a100854eb23 anchored=56eb5f950bd50fb707ee81b20e6d0a100854eb23
-benchLocal TAG v2.0.0: missing_ref anchored=0e87df029e32a4d71ac3c57a184be506390a1608 (git rev-parse failed (windows): fatal: ambiguous argument 'v2.0.0^{tree}': unknown revision or path not in the working tree.
+benchLocal TAG v1.0.0: ok current=f0db0d8f714b5d79f1660b781bb5bc6b013ce8d7 anchored=f0db0d8f714b5d79f1660b781bb5bc6b013ce8d7
+benchLocal TAG v2.0.0: missing_ref anchored=cf11822e73deac01f87e71f6485efe235446da3d (git rev-parse failed (windows): fatal: ambiguous argument 'v2.0.0^{tree}': unknown revision or path not in the working tree.
 Use '--' to separate paths from revisions, like this:
 'git <command> [<revision>...] -- [<file>...]'
 )
 [exit 1]
-
 ### G6 (S6b) repository replaced; attacker's manifest names a NEW project, tags re-made on malicious history
 == (a) project not pinned: trust on first use ==
 --- user WITH hook: git clone ---
@@ -89,7 +84,6 @@ gpa: 2 tag(s) do not match the release record; Git will not write these refs
 fatal: ref updates aborted by hook
 [exit 128]
 no clone directory left behind
-
 ### G8 (S8) attacker adds an unrecorded tag v3.0.0 on a malicious commit
 --- user WITH hook: git clone ---
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
@@ -111,7 +105,6 @@ gpa: 1 tag(s) do not match the release record; Git will not write these refs
 fatal: ref updates aborted by hook
 [exit 128]
 no clone directory left behind
-
 ### G9 existing copy, then v2.0.0 moved; user fetches
 --- plain git fetch --tags (no hook) ---
 $ env GIT_CONFIG_GLOBAL=<bench>/gitconfig-plain git fetch --tags
@@ -129,7 +122,6 @@ gpa: 1 tag(s) do not match the release record; Git will not write these refs
 fatal: ref updates aborted by hook
 [exit 128]
 v2.0.0 -> app version 2
-
 ### G9b existing copy (saved project), moved tag without manifest, fetch --force
 saved: 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
 $ asuser git fetch -q --tags --force
@@ -138,36 +130,33 @@ gpa: 1 tag(s) do not match the release record; Git will not write these refs
 fatal: ref updates aborted by hook
 [exit 128]
 v2.0.0 -> app version 2
-
 ### G10 maintainer publishes and records v3.0.0 honestly; existing user fetches
-  tx=0xc28b76b16c29a9ecfc3219c71d6f55bce5519b821a90d1860178b73d75cbc445 status=1
+  tx=0x2ec88e935c257c97dbaaefc5fc7ceb779c148407e93d3cd45584bbe2da82766e status=1
 $ asuser git fetch -q --tags
 gpa: v3.0.0: matches its release record
 [exit 0]
 v3.0.0 -> app version 3
-
 ### G11 (S5b) tag moved AND the record forced with the recording key
-  tx=0x5705de8533c6ff88fd1f0fec667485f94d99c9e263cf3cad1aef1bcb33fb6f39 status=1
+  tx=0x1671ddb2d88ad155a2cedfe1c999038f7794c6c3c2c32011c884814f8be12c12 status=1
 --- user WITH hook: git clone ---
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
 gpa: project 0xfffe95a6... read from the tags' manifest (trust on first use)
 gpa: v1.0.0: matches its release record
-gpa: v2.0.0: REFUSED on benchLocal: record was rewritten (superseded); first tree 0e87df029e32a4d71ac3c57a184be506390a1608
+gpa: v2.0.0: REFUSED on benchLocal: record was rewritten (superseded); first tree cf11822e73deac01f87e71f6485efe235446da3d
 gpa: 1 tag(s) do not match the release record; Git will not write these refs
 fatal: ref updates aborted by hook
 [exit 128]
 no clone directory left behind
 --- user WITHOUT hook: plain git clone ---
 plain user has v2.0.0 -> MALICIOUS payload
-
 ### G12 maintainer keeps a moving major tag v2 and re-records it on purpose
-  tx=0x6179ade4298abb3fcd45910bf1613e6f3412f2e5dc97697b008f75e61e380721 status=1
-  tx=0xfc425e63e4cd8f891f5b74617c65cafa6f83a82f5ad18bca64584547cdce2a62 status=1
+  tx=0xc6354b8e10f13aba2967cd4dc98185fe4d3931e28146408f24e9cad7a75a0085 status=1
+  tx=0xb2ae870817732e25ee5443d175957b61bf0beafb2e5f8a88e4445c09bed33fba status=1
 == without gpa.allowMoved ==
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
 gpa: project 0xfffe95a6... read from the tags' manifest (trust on first use)
 gpa: v1.0.0: matches its release record
-gpa: v2: REFUSED on benchLocal: record was rewritten (superseded); first tree 56eb5f950bd50fb707ee81b20e6d0a100854eb23
+gpa: v2: REFUSED on benchLocal: record was rewritten (superseded); first tree f0db0d8f714b5d79f1660b781bb5bc6b013ce8d7
 gpa: v2.0.0: matches its release record
 gpa: 1 tag(s) do not match the release record; Git will not write these refs
 fatal: ref updates aborted by hook
@@ -179,9 +168,8 @@ gpa: v1.0.0: matches its release record
 gpa: v2: matches its release record
 gpa: v2.0.0: matches its release record
 [exit 0]
-
 ### GP v1.0.0 recorded on one of two networks, v2.0.0 on both
-  tx=0xed32adfab62558287b4cc31902b0b0b7e0836c99ee91461316df90617e317d5d status=1
+  tx=0x772a70354c598c4beda4939a5b36f5e3a68c4551025df85aec8fd6e487f13254 status=1
 == honest clone ==
 $ asuser git -c gpa.network=benchLocal2 clone -q file://<bench>/work/forge/proj.git <bench>/work/user
 gpa: project 0xfffe95a6... read from the tags' manifest (trust on first use)
@@ -205,9 +193,8 @@ gpa: 1 tag(s) do not match the release record; Git will not write these refs
 fatal: ref updates aborted by hook
 [exit 128]
 no clone directory left behind
-
 ### GB0 maintainer binds the repository URL on chain; fresh clone, no pin
-  tx=0x2a6f3e04ec3edda4bda18215cd23161937e0d7013a6ff5bd4ba155d7aa242478 status=1
+  tx=0xd1e1bbd0fdb89489fb27ad228cfe8809ad23e773e07acff646a507a894f2c05a status=1
 --- user WITH hook: git clone ---
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
 gpa: project 0xfffe95a6... found from the on-chain binding for this URL
@@ -217,9 +204,8 @@ gpa: v2.0.0: matches its release record
 user has v2.0.0 -> app version 2
 --- user WITHOUT hook: plain git clone ---
 plain user has v2.0.0 -> app version 2
-
 ### GB1b binding in place; v2.0.0 moved to a commit with NO manifest; fresh clone
-  tx=0x2a6f3e04ec3edda4bda18215cd23161937e0d7013a6ff5bd4ba155d7aa242478 status=1
+  tx=0xd1e1bbd0fdb89489fb27ad228cfe8809ad23e773e07acff646a507a894f2c05a status=1
 --- user WITH hook: git clone ---
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
 gpa: project 0xfffe95a6... found from the on-chain binding for this URL
@@ -231,9 +217,8 @@ fatal: ref updates aborted by hook
 no clone directory left behind
 --- user WITHOUT hook: plain git clone ---
 plain user has v2.0.0 -> MALICIOUS payload
-
 ### GB6 binding in place; repository replaced, attacker manifest names a NEW project; fresh clone, no pin
-  tx=0x2a6f3e04ec3edda4bda18215cd23161937e0d7013a6ff5bd4ba155d7aa242478 status=1
+  tx=0xd1e1bbd0fdb89489fb27ad228cfe8809ad23e773e07acff646a507a894f2c05a status=1
 --- user WITH hook: git clone ---
 $ asuser git clone -q file://<bench>/work/forge/proj.git <bench>/work/user
 gpa: project 0xfffe95a6... found from the on-chain binding for this URL
@@ -245,25 +230,22 @@ fatal: ref updates aborted by hook
 no clone directory left behind
 --- user WITHOUT hook: plain git clone ---
 plain user has v2.0.0 -> MALICIOUS payload
-
 ### GBtake attacker tries to claim the same URL binding after the maintainer
-  tx=0x2a6f3e04ec3edda4bda18215cd23161937e0d7013a6ff5bd4ba155d7aa242478 status=1
-$ env ANCHOR_DEPLOYER_KEY=0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a node <bench>/gpa-repo/cli/bin/gpa.js register --project 0x53b5ebcc7e03a956f4a55636faffc3c23aa9e7ea99379ac2657eb1e90dc9aee2 --label alias:0x1234 --network benchLocal
+  tx=0xd1e1bbd0fdb89489fb27ad228cfe8809ad23e773e07acff646a507a894f2c05a status=1
+$ env ANCHOR_DEPLOYER_KEY=0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a node <bench>/gpa-repo/cli/bin/gpa.js register --project 0xa11eb36c5dd6f5eef990bb70e137fe98bc23cd18635e167ed3c619258ba7295f --label alias:0x1234 --network benchLocal
 registering on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3) as 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC...
-execution reverted (unknown custom error) (action="estimateGas", data="0x70d74fff53b5ebcc7e03a956f4a55636faffc3c23aa9e7ea99379ac2657eb1e90dc9aee2", reason=null, transaction={ "data": "0xf170c45353b5ebcc7e03a956f4a55636faffc3c23aa9e7ea99379ac2657eb1e90dc9aee20000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000c616c6961733a3078313233340000000000000000000000000000000000000000", "from": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3" }, invocation=null, revert=null, code=CALL_EXCEPTION, version=6.17.0)
+execution reverted (unknown custom error) (action="estimateGas", data="0x70d74fffa11eb36c5dd6f5eef990bb70e137fe98bc23cd18635e167ed3c619258ba7295f", reason=null, transaction={ "data": "0xf170c453a11eb36c5dd6f5eef990bb70e137fe98bc23cd18635e167ed3c619258ba7295f0000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000c616c6961733a3078313233340000000000000000000000000000000000000000", "from": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3" }, invocation=null, revert=null, code=CALL_EXCEPTION, version=6.17.0)
 [exit 1]
-
 ### GBsq squatting: a repository that never opted in; attacker claims its URL first and records a fake v1.0.0
-  tx=0x920b42f1c4845b62774a39f60837defb673a682be96f7405a2ec433eb8c2ca94 status=1
-  tx=0xcf814653c46f6efcea2140b0a544db07f5024fe7bfa2f82b97f78a243fef9e14 status=1
+  tx=0xd5dfcb84fd2ba03ab061b0a1c2e8f030c7e15226c848aead40785134f9db0336 status=1
+  tx=0xc283cc4827b086aaf50b9b9f512aaec3a90e675f38b0d1a66bccd98eb3bded76 status=1
 $ asuser git clone -q file://<bench>/work/forge/other.git <bench>/work/user
-gpa: project 0x28af1826... found from the on-chain binding for this URL
+gpa: project 0xf03c4f06... found from the on-chain binding for this URL
 gpa: v1.0.0: REFUSED on benchLocal: tag points to a tree that is not the recorded one
 gpa: 1 tag(s) do not match the release record; Git will not write these refs
 fatal: ref updates aborted by hook
 [exit 128]
 no clone directory left behind
-
 ### GN1 no network reachable during clone
 == default (refuse) ==
 $ asuser env BENCH_LOCAL_RPC_URL=http://127.0.0.1:9 git -c gpa.timeout=5 clone -q file://<bench>/work/forge/proj.git <bench>/work/user
@@ -291,7 +273,7 @@ $ asuser env BENCH_LOCAL_RPC_URL=http://127.0.0.1:9 git -c gpa.timeout=5 clone -
 gpa: could not read the repository binding on benchLocal; continuing without it there
 [exit 0]
 == one of two networks unreachable ==
-  tx=0xed32adfab62558287b4cc31902b0b0b7e0836c99ee91461316df90617e317d5d status=1
+  tx=0x772a70354c598c4beda4939a5b36f5e3a68c4551025df85aec8fd6e487f13254 status=1
 $ asuser env BENCH_LOCAL2_RPC_URL=http://127.0.0.1:9 git -c gpa.network=benchLocal2 -c gpa.timeout=5 clone -q file://<bench>/work/forge/proj.git <bench>/work/user
 gpa: could not read the repository binding on benchLocal2; continuing without it there
 gpa: project 0xfffe95a6... read from the tags' manifest (trust on first use)
@@ -300,7 +282,6 @@ gpa: v1.0.0: matches its release record on 1 of 2 networks
 gpa: v2.0.0: could not read benchLocal2 (connect ECONNREFUSED 127.0.0.1:9)
 gpa: v2.0.0: matches its release record on 1 of 2 networks
 [exit 0]
-
 ### GS forge runs the check as a pre-receive hook; attacker with a push token moves v2.0.0
 $ git push -q --force origin refs/tags/v2.0.0
 remote: gpa: v2.0.0: REFUSED on benchLocal: tag points to a tree that is not the recorded one        
@@ -311,55 +292,44 @@ error: failed to push some refs to 'file://<bench>/work/forge/proj.git'
 [exit 1]
 forge v2.0.0 -> app version 2
 --- honest release v3.0.0, recorded first, then pushed ---
-  tx=0xc28b76b16c29a9ecfc3219c71d6f55bce5519b821a90d1860178b73d75cbc445 status=1
+  tx=0x2ec88e935c257c97dbaaefc5fc7ceb779c148407e93d3cd45584bbe2da82766e status=1
 $ git push -q origin main v3.0.0
 remote: gpa: v3.0.0: matches its release record        
+gpa: v3.0.0: matches its release record
 [exit 0]
-
-### GA release archives through gpa-download (S4)
-  tx=0x2a6f3e04ec3edda4bda18215cd23161937e0d7013a6ff5bd4ba155d7aa242478 status=1
+### GA release archives through gpa download (S4)
+  tx=0xd1e1bbd0fdb89489fb27ad228cfe8809ad23e773e07acff646a507a894f2c05a status=1
 == honest.tar.gz, project found from the URL binding ==
-$ <bench>/bin/gpa-download http://127.0.0.1:8765/honest.tar.gz --tag v2.0.0 --repo file://<bench>/work/forge/proj.git --network benchLocal -o honest.tar.gz
-gpa-download: v2.0.0 archive matches its release record; saved to honest.tar.gz
+$ gpa download http://127.0.0.1:8765/honest.tar.gz --tag v2.0.0 --repo-url file://<bench>/work/forge/proj.git --network benchLocal -o honest.tar.gz
+status: pass
+Artifact tree hash matches the on-chain anchor
+saved <bench>/work/dl/honest.tar.gz
 [exit 0]
 saved: yes
 == changed.tar.gz, project found from the URL binding ==
-$ <bench>/bin/gpa-download http://127.0.0.1:8765/changed.tar.gz --tag v2.0.0 --repo file://<bench>/work/forge/proj.git --network benchLocal -o changed.tar.gz
-  status: fail
-  project: 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
-  tag: v2.0.0
-  computed: 32df2344480ba70c9bb39dfa2acb518edf1dfa3d
-  benchLocal: rev=1 treeMatch=false tree=0x0000000000000000000000000e87df029e32a4d71ac3c57a184be506390a1608
-  Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)
-gpa-download: REFUSED, v2.0.0 archive does not match its release record; nothing saved
+$ gpa download http://127.0.0.1:8765/changed.tar.gz --tag v2.0.0 --repo-url file://<bench>/work/forge/proj.git --network benchLocal -o changed.tar.gz
+status: fail
+Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)
+REFUSED: the v2.0.0 archive does not match its release record; nothing saved
 [exit 1]
 saved: no
 == added.tar.gz, project found from the URL binding ==
-$ <bench>/bin/gpa-download http://127.0.0.1:8765/added.tar.gz --tag v2.0.0 --repo file://<bench>/work/forge/proj.git --network benchLocal -o added.tar.gz
-  status: fail
-  project: 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
-  tag: v2.0.0
-  computed: 590a1c2bcac8685ba7d9ab471362b20be4305baf
-  benchLocal: rev=1 treeMatch=false tree=0x0000000000000000000000000e87df029e32a4d71ac3c57a184be506390a1608
-  Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)
-gpa-download: REFUSED, v2.0.0 archive does not match its release record; nothing saved
+$ gpa download http://127.0.0.1:8765/added.tar.gz --tag v2.0.0 --repo-url file://<bench>/work/forge/proj.git --network benchLocal -o added.tar.gz
+status: fail
+Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)
+REFUSED: the v2.0.0 archive does not match its release record; nothing saved
 [exit 1]
 saved: no
 == moved-tag.tar.gz, project found from the URL binding ==
-$ <bench>/bin/gpa-download http://127.0.0.1:8765/moved-tag.tar.gz --tag v2.0.0 --repo file://<bench>/work/forge/proj.git --network benchLocal -o moved-tag.tar.gz
-  status: fail
-  project: 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
-  tag: v2.0.0
-  computed: 32df2344480ba70c9bb39dfa2acb518edf1dfa3d
-  benchLocal: rev=1 treeMatch=false tree=0x0000000000000000000000000e87df029e32a4d71ac3c57a184be506390a1608
-  Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)
-gpa-download: REFUSED, v2.0.0 archive does not match its release record; nothing saved
+$ gpa download http://127.0.0.1:8765/moved-tag.tar.gz --tag v2.0.0 --repo-url file://<bench>/work/forge/proj.git --network benchLocal -o moved-tag.tar.gz
+status: fail
+Artifact tree hash does not match any on-chain anchor (undeclared extras or content mismatch)
+REFUSED: the v2.0.0 archive does not match its release record; nothing saved
 [exit 1]
 saved: no
-
 ### GCARGO Cargo (git command-line fetch) pulls v2.0.0 as a git dependency
 (v2.0.0 re-released as a crate and its record forced, so the honest case is superseded too; use a fresh tag instead)
-  tx=0x376dbfa9a8071ecba5b72f58e053c59b596871dcd72b9d44abd05703d3747131 status=1
+  tx=0x7a4eaa7ba586368270a402a851458518ce8c050f1971dbc65cf2bda0506b8507 status=1
 == honest v4.0.0 ==
 $ asuser timeout 200 cargo fetch
     Updating git repository `file://<bench>/work/forge/proj.git`
@@ -400,31 +370,30 @@ Caused by:
   unable to update file://<bench>/work/forge/proj.git?tag=v4.0.0
 
 Caused by:
-  failed to clone into: <bench>/work/cr/ch/git/db/proj-a1628062e2f4ca14
+  failed to clone into: <bench>/work/cr/ch/git/db/proj-f04373ac24ef65b2
 
 Caused by:
   process didn't exit successfully: `git fetch --no-tags --force --update-head-ok 'file://<bench>/work/forge/proj.git' '+refs/tags/v4.0.0:refs/remotes/origin/tags/v4.0.0'` (exit status: 128)
 [exit 101]
-
 ### GCLI the 2.1.0 commands: gpa bind, binding, clone, download, hooks install, pre-receive
 == gpa bind (owner key) ==
 $ env ANCHOR_DEPLOYER_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 node <bench>/gpa-repo/cli/bin/gpa.js bind --repo-url file://<bench>/work/forge/proj.git --project 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666 --network benchLocal
-binding <bench>/work/forge/proj (0x53b5ebcc7e03a956f4a55636faffc3c23aa9e7ea99379ac2657eb1e90dc9aee2) to 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
-benchLocal: tx=0x2a6f3e04ec3edda4bda18215cd23161937e0d7013a6ff5bd4ba155d7aa242478 status=1
+binding <bench>/work/forge/proj (0xa11eb36c5dd6f5eef990bb70e137fe98bc23cd18635e167ed3c619258ba7295f) to 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
+benchLocal: tx=0xd1e1bbd0fdb89489fb27ad228cfe8809ad23e773e07acff646a507a894f2c05a status=1
 [exit 0]
 == gpa bind again (idempotent) ==
 $ env ANCHOR_DEPLOYER_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 node <bench>/gpa-repo/cli/bin/gpa.js bind --repo-url file://<bench>/work/forge/proj.git --project 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666 --network benchLocal
-binding <bench>/work/forge/proj (0x53b5ebcc7e03a956f4a55636faffc3c23aa9e7ea99379ac2657eb1e90dc9aee2) to 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
+binding <bench>/work/forge/proj (0xa11eb36c5dd6f5eef990bb70e137fe98bc23cd18635e167ed3c619258ba7295f) to 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
 benchLocal: already bound; skipping
 [exit 0]
 == gpa bind from a key that does not own the project ==
 $ env ANCHOR_DEPLOYER_KEY=0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d node <bench>/gpa-repo/cli/bin/gpa.js bind --repo-url file://<bench>/work/forge/proj.git --project 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666 --network benchLocal
-binding <bench>/work/forge/proj (0x53b5ebcc7e03a956f4a55636faffc3c23aa9e7ea99379ac2657eb1e90dc9aee2) to 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
+binding <bench>/work/forge/proj (0xa11eb36c5dd6f5eef990bb70e137fe98bc23cd18635e167ed3c619258ba7295f) to 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666
 benchLocal: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 does not own 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666; bind from the project owner's key
 [exit 1]
 == gpa binding ==
 $ node <bench>/gpa-repo/cli/bin/gpa.js binding file://<bench>/work/forge/proj.git --network benchLocal
-<bench>/work/forge/proj -> 0x53b5ebcc7e03a956f4a55636faffc3c23aa9e7ea99379ac2657eb1e90dc9aee2
+<bench>/work/forge/proj -> 0xa11eb36c5dd6f5eef990bb70e137fe98bc23cd18635e167ed3c619258ba7295f
 benchLocal: 0xfffe95a64b59529a231af6e26169fcfaaf789199e427a7fc17959405a6a59666 (owner 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266)
 [exit 0]
 == gpa clone, honest ==
@@ -487,4 +456,3 @@ To file://<bench>/work/forge/proj.git
  ! [remote rejected] v1.0.0 -> v1.0.0 (pre-receive hook declined)
 error: failed to push some refs to 'file://<bench>/work/forge/proj.git'
 [exit 1]
-

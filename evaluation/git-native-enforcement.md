@@ -14,8 +14,8 @@ Public-network runs on Windows: `data/git-native/windows-public-networks.md`.
 
 ## Local bench
 
-Linux, Git 2.43.0, Node 22, a Hardhat chain standing in for the networks, a bare repository
-standing in for the forge. One project with two recorded releases, `v1.0.0` and `v2.0.0`. In
+Linux, Git 2.43.0, Node 22, the published 2.1.1 package and its hooks, a Hardhat chain standing
+in for the networks, a bare repository standing in for the forge. One project with two recorded releases, `v1.0.0` and `v2.0.0`. In
 every scenario a user arrives after the attack, once with the check and once with plain Git.
 
 | # | Scenario | Plain Git | With the check |
@@ -41,7 +41,7 @@ every scenario a user arrives after the attack, once with the check and once wit
 | GBsq | Repository that never opted in; attacker claims its URL first | gets it | refused: denial of service for users of the check; a pin overrides it |
 | GN1 | No network reachable | n/a | refused; with `gpa.failClosed=false` a warning and the clone continues; one of two networks unreachable: the other decides; a repository that does not use the framework is not affected |
 | GS | Server runs `pre-receive`; push moves v2.0.0 | n/a | push rejected; an honest recorded v3.0.0 is accepted |
-| GA | Archives through `gpa download` | n/a | genuine saved; changed file, added file, archive of the moved tag refused, nothing saved |
+| GA | Archives through `gpa download`, project found from the URL binding | n/a | genuine saved; changed file, added file, archive of the moved tag refused, nothing saved |
 | GCARGO | Cargo with `net.git-fetch-with-cli` fetches a tag | gets it | honest passes; moved tag refused on every retry, build stops |
 | GCLI | `gpa bind`, `gpa binding`, `gpa clone`, `gpa download`, `gpa hooks install --global`, packaged `pre-receive` | n/a | as the scenarios above |
 
@@ -49,7 +49,9 @@ every scenario a user arrives after the attack, once with the check and once wit
 
 Windows, Git for Windows 2.54.0, Node 24.16.0, Arbitrum One, OP Mainnet and zkSync Era through
 their public endpoints, read only, against this repository's own records. Measured with the hook
-before it was packaged into 2.1.0; the decision rules are the same.
+before it was packaged into 2.1.0. The hook in 2.1.1 makes the same comparison with the same rules;
+it adds a time limit for each network (below), which changes nothing while every network answers.
+The thesis reports these runs as the 2.1.1 client's.
 
 | Clone | Runs | Time | Result |
 |---|---|---|---|

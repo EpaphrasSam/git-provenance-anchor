@@ -67,7 +67,7 @@ G9b() { echo "### G9b existing copy (saved project), moved tag without manifest,
   att; M=$( cd $W/att && git checkout -q --orphan evil && git rm -q --cached .provenance-manifest.json && rm .provenance-manifest.json && echo "MALICIOUS payload" > app.txt && git add -A && git commit -q -m "chore: deps" && git rev-parse HEAD ); (cd $W/att && git tag -f v2.0.0 $M >/dev/null; git push -q --force origin refs/tags/v2.0.0)
   cd $W/old; run asuser git fetch -q --tags --force; echo "v2.0.0 -> $(git show v2.0.0:app.txt)"; cd $W; }
 GS() { echo "### GS forge runs the check as a pre-receive hook; attacker with a push token moves v2.0.0"
-  reset; git -C $W/forge/proj.git config core.hooksPath $GN/serverhooks; git -C $W/forge/proj.git config gpa.project $PID; git -C $W/forge/proj.git config gpa.network benchLocal
+  reset; git -C $W/forge/proj.git config core.hooksPath $GPA_PACKAGE/hooks; git -C $W/forge/proj.git config gpa.project $PID; git -C $W/forge/proj.git config gpa.network benchLocal
   att; M=$(evil); cd $W/att; git tag -f v2.0.0 $M >/dev/null; run git push -q --force origin refs/tags/v2.0.0
   echo "forge v2.0.0 -> $(git -C $W/forge/proj.git show v2.0.0:app.txt)"
   echo "--- honest release v3.0.0, recorded first, then pushed ---"
@@ -123,7 +123,7 @@ GP() { echo "### GP v1.0.0 recorded on one of two networks, v2.0.0 on both"; res
   echo "== v1.0.0 moved (recorded on one network only) =="; att; M=$(evil); (cd $W/att && git tag -f v1.0.0 $M >/dev/null && git push -q --force origin refs/tags/v1.0.0)
   run asuser git -c gpa.network=benchLocal2 clone -q file://$W/forge/proj.git $W/user; [ -d $W/user ] || echo "no clone directory left behind"
   rm -f <bench>/gpa-repo/deployments/benchLocal2.json; }
-GA() { echo "### GA release archives through gpa-download (S4)"
+GA() { echo "### GA release archives through gpa download (S4)"
   reset; bind; rm -rf $W/www $W/dl; mkdir -p $W/www $W/dl $W/tamper
   git -C $W/forge/proj.git archive --format=tar.gz --prefix=proj-2.0.0/ -o $W/www/honest.tar.gz v2.0.0
   ( cd $W/tamper && tar xzf $W/www/honest.tar.gz && echo "MALICIOUS payload" > proj-2.0.0/app.txt && tar czf $W/www/changed.tar.gz proj-2.0.0 )
@@ -133,7 +133,7 @@ GA() { echo "### GA release archives through gpa-download (S4)"
   (cd $W/www && setsid nohup python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1; cd $W/dl
   for f in honest changed added moved-tag; do
     echo "== $f.tar.gz, project found from the URL binding =="
-    run $GN/bin/gpa-download http://127.0.0.1:8765/$f.tar.gz --tag v2.0.0 --repo file://$W/forge/proj.git --network benchLocal -o $f.tar.gz
+    run gpa download http://127.0.0.1:8765/$f.tar.gz --tag v2.0.0 --repo-url file://$W/forge/proj.git --network benchLocal -o $f.tar.gz
     [ -f $f.tar.gz ] && echo "saved: yes" || echo "saved: no"
   done
   pkill -f "http.server 8765"; cd $W; }
