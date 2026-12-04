@@ -19,6 +19,7 @@ import {
 } from "./manifest";
 import {
   fetchAnchor,
+  KIND_SNAPSHOT,
   KIND_TAG,
   listAnchorsFromEvents,
   loadDeployments,
@@ -464,11 +465,28 @@ export interface ReverifyItem {
   ref: string;
   anchoredTreeHash: string;
   currentTreeHash: string | null;
-  status: "ok" | "moved" | "missing_ref" | "missing_anchor" | "superseded" | "network_error";
+  status: "ok" | "moved" | "rewritten" | "missing_ref" | "missing_anchor" | "superseded" | "network_error";
   detail?: string;
   /** Present when a tag record has more than one revision. */
   revisions?: number;
   firstTreeHash?: string;
+}
+
+/**
+ * A branch snapshot records the branch at one moment, and the branch is meant to move on.
+ * What a snapshot protects is history: every recorded state should still be a commit in the
+ * branch's history. Returns the branch's current tree and the set of trees in its history.
+ */
+function snapshotHistory(repo: string, ref: string): { current: string; trees: Set<string>; shallow: boolean } {
+  for (const candidate of [ref, `origin/${ref}`]) {
+    const log = runGit(["log", "--format=%T", candidate, "--"], { cwd: repo });
+    if (log.status !== 0) continue;
+    const trees = log.stdout.split(/\r?\n/).map((t) => t.trim().toLowerCase()).filter(Boolean);
+    if (trees.length === 0) continue;
+    const shallow = runGit(["rev-parse", "--is-shallow-repository"], { cwd: repo }).stdout.trim() === "true";
+    return { current: trees[0], trees: new Set(trees), shallow };
+  }
+  throw new Error(`branch ${ref} not found (tried ${ref} and origin/${ref})`);
 }
 
 export async function reverifyProject(options: {
@@ -569,6 +587,43 @@ export async function reverifyProject(options: {
         treeChanged &&
         !isMoveAllowed(a.ref, options.allowMoved);
       const firstTreeHash = firstRecord ? bytes32ToTreeHashHex(firstRecord.treeHash) : "";
+      if (a.kind === KIND_SNAPSHOT) {
+        let history: ReturnType<typeof snapshotHistory>;
+        try {
+          history = snapshotHistory(options.gitRepo, a.ref);
+        } catch (err) {
+          items.push({
+            network: a.network,
+            kind: a.kind,
+            ref: a.ref,
+            anchoredTreeHash: anchored,
+            currentTreeHash: null,
+            status: "missing_ref",
+            detail: err instanceof Error ? err.message : String(err),
+          });
+          continue;
+        }
+        const recorded = [...(treesByNetwork.get(network)?.get(key) ?? new Set([a.treeHash]))].map((t) =>
+          bytes32ToTreeHashHex(t)
+        );
+        const absent = recorded.filter((t) => !history.trees.has(t));
+        const count = recorded.length;
+        items.push({
+          network: a.network,
+          kind: a.kind,
+          ref: a.ref,
+          anchoredTreeHash: anchored,
+          currentTreeHash: history.current,
+          status: absent.length === 0 ? "ok" : history.shallow ? "missing_ref" : "rewritten",
+          detail:
+            absent.length === 0
+              ? `${count} recorded snapshot${count === 1 ? "" : "s"} in the branch history`
+              : history.shallow
+                ? `shallow clone; fetch the full history to check ${absent.length} recorded snapshot(s)`
+                : `${absent.length} of ${count} recorded snapshot(s) no longer in the branch history: ${absent.join(", ")}`,
+        });
+        continue;
+      }
       let current: string | null = null;
       try {
         current = gitTreeHash(options.gitRepo, a.ref, "windows");

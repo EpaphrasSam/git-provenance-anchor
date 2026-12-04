@@ -21,7 +21,7 @@ if ! out=$(GPA_DEADLINE_MS=$((t * 1000)) node "$GPA/cli/bin/gpa.js" reverify --p
   echo "gpa: could not list the recorded releases within ${t} s; run 'gpa reverify' to check for hidden releases" >&2
   exit 0
 fi
-missing=$(printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s);console.log([...new Set(r.items.filter(i=>i.status==="missing_ref").map(i=>i.ref))].sort().join(" "))}catch{}})')
+missing=$(printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s);console.log([...new Set(r.items.filter(i=>i.status==="missing_ref"&&i.kind===0).map(i=>i.ref))].sort().join(" "))}catch{}})')
 [ -z "$missing" ] && exit 0
 echo "gpa: recorded release(s) missing from this clone: $missing" >&2
 [ "$(git config --bool gpa.requireRecord)" = true ] && exit 1

@@ -189,6 +189,46 @@ describe("verify report regressions", function () {
     });
   });
 
+  it("treats a branch snapshot as ok while its recorded states stay in history, and rewritten when one leaves", async () => {
+    const repo = await fs.promises.mkdtemp(path.join(os.tmpdir(), "gpa-snapshot-"));
+    const git = (...args: string[]) => assertGitOk(runGit(args, { cwd: repo }), args.join(" "));
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "gpa@test.local");
+    git("config", "user.name", "GPA");
+    fs.writeFileSync(path.join(repo, "a.txt"), "one\n");
+    git("add", ".");
+    git("commit", "-q", "-m", "one");
+    const first = runGit(["rev-parse", "main^{tree}"], { cwd: repo }).stdout.trim();
+    fs.writeFileSync(path.join(repo, "a.txt"), "two\n");
+    git("commit", "-q", "-am", "two");
+    const second = runGit(["rev-parse", "main^{tree}"], { cwd: repo }).stdout.trim();
+    fs.writeFileSync(path.join(repo, "a.txt"), "three\n");
+    git("commit", "-q", "-am", "three: ordinary work after the last snapshot");
+
+    const snapshots = [first, second].map((tree, i) => ({
+      network: "alpha",
+      kind: 1,
+      ref: "main",
+      treeHash: treeHashToBytes32(tree),
+      revision: i + 1,
+    }));
+    const options = { repoRoot, gitRepo: repo, projectId, networks: ["alpha"], listAnchors: async () => snapshots };
+
+    const moving = await reverifyProject(options);
+    expect(moving.status).to.equal("pass");
+    expect(moving.items[0].status).to.equal("ok");
+    expect(moving.items[0].detail).to.equal("2 recorded snapshots in the branch history");
+
+    // Rewrite history so the second recorded state is no longer on main.
+    git("reset", "-q", "--hard", "HEAD~2");
+    fs.writeFileSync(path.join(repo, "a.txt"), "rewritten\n");
+    git("commit", "-q", "-am", "rewritten");
+    const rewritten = await reverifyProject(options);
+    expect(rewritten.status).to.equal("fail");
+    expect(rewritten.items[0].status).to.equal("rewritten");
+    expect(rewritten.items[0].detail).to.contain(second);
+  });
+
   it("preserves archive modes when manifest extras are excluded", async () => {
     const repository = await fs.promises.mkdtemp(path.join(os.tmpdir(), "gpa-archive-manifest-"));
     fs.mkdirSync(path.join(repository, "tools"));

@@ -47,7 +47,7 @@ provenance-anchor:
       echo "Tree hash for ${TAG}: ${TREE}"
       syft dir:. -o cyclonedx-json=sbom.cdx.json
       SBOM_HASH=$(sha256sum sbom.cdx.json | awk '{print $1}')
-      npm install -g git-provenance-anchor@2.1.0
+      npm install -g git-provenance-anchor@2.1.1
       set -euo pipefail
       gpa anchor --tag "$TAG" --tree-hash "$TREE" --sbom-hash "$SBOM_HASH" | tee anchor.log
       # Networks where this job wrote the record. A network that already holds this tree

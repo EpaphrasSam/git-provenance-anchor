@@ -64,7 +64,10 @@ rather than prevented.
 | `fail` | Anything else: content mismatch, no record on any network, networks disagree, SBOM mismatch, or a declared file that differs from its digest |
 
 `verify` exits non-zero for `superseded` and `fail`. `reverify` reports `ok`, `moved`,
-`missing_ref`, `missing_anchor`, `superseded` or `network_error` per record.
+`missing_ref`, `missing_anchor`, `superseded` or `network_error` per record. A branch snapshot is
+`ok` while every recorded state of the branch is still in its history, so ordinary commits after a
+snapshot do not count against it; it is `rewritten` when a recorded state has left the history.
+This needs the full history: a shallow clone reports such a snapshot as `missing_ref`.
 `gpa anchors --all` lists every revision of every record from the event log.
 
 ## Enforcing the record where code is fetched
@@ -229,7 +232,7 @@ gpa --help
 Without a global install:
 
 ```bash
-npx --yes --package git-provenance-anchor@2.1.0 -- gpa --help
+npx --yes --package git-provenance-anchor@2.1.1 -- gpa --help
 ```
 
 This is a research prototype, not a production product. Clone this repository to reproduce the
