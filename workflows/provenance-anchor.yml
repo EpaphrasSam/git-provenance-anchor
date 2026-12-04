@@ -56,7 +56,7 @@ jobs:
           node-version: "20"
 
       - name: Install published gpa
-        run: npm install -g git-provenance-anchor@2.0.1
+        run: npm install -g git-provenance-anchor@2.1.0
 
       - name: Compute tree hash
         id: tree

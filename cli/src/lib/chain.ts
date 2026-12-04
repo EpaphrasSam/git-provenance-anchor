@@ -266,6 +266,8 @@ export interface ListedAnchor {
   transactionHash: string;
 }
 
+const RATE_LIMITED = /32016|429|rate limit|exceeded its requests|too many requests/i;
+
 export async function listAnchorsFromEvents(
   repoRoot: string,
   network: string,
@@ -273,29 +275,61 @@ export async function listAnchorsFromEvents(
   fromBlock?: number
 ): Promise<ListedAnchor[]> {
   const { contract, provider, deployment } = getReadContract(repoRoot, network);
-  const start = fromBlock ?? Math.max(0, deployment.blockNumber);
+  const start = fromBlock ?? Math.max(0, Number(deployment.blockNumber) || 0);
   const latest = await provider.getBlockNumber();
   const filter = contract.filters.AnchorSubmitted(projectId);
-  const chunk = 50_000;
   const out: ListedAnchor[] = [];
-  for (let from = start; from <= latest; from += chunk) {
-    const to = Math.min(from + chunk - 1, latest);
-    let logs: ethers.Log[];
-    try {
-      logs = await contract.queryFilter(filter, from, to);
-    } catch {
-      const small = 5_000;
-      for (let s = from; s <= to; s += small) {
-        const e = Math.min(s + small - 1, to);
-        const part = await contract.queryFilter(filter, s, e);
-        for (const log of part) {
-          out.push(decodeAnchorLog(network, log));
-        }
-      }
-      continue;
+  // The filter is narrow (one project), so try a wide block range first: some endpoints answer
+  // a whole year of blocks in one request when the result is small. When an endpoint refuses a
+  // range, the largest range it has refused becomes a ceiling, so the window settles just under
+  // the endpoint's limit instead of swinging above it and failing again. Once the window has
+  // settled, several windows are requested at once.
+  const MIN_SPAN = 1_000;
+  const MAX_SPAN = 10_000_000;
+  const PARALLEL = 4;
+  let span = MAX_SPAN;
+  let ceiling = MAX_SPAN;
+  let settled = false;
+  let rateLimited = 0; // consecutive rate-limit answers
+  let slowed = false; // rate-limited at least once: stay at one request at a time
+  let from = start;
+  const query = (a: number, b: number) => contract.queryFilter(filter, a, b);
+  while (from <= latest) {
+    const windows: Array<[number, number]> = [];
+    let a = from;
+    // Once an endpoint has rate-limited us, stay at one request at a time.
+    for (let i = 0; i < (settled && !slowed ? PARALLEL : 1) && a <= latest; i++) {
+      const b = Math.min(a + span - 1, latest);
+      windows.push([a, b]);
+      a = b + 1;
     }
-    for (const log of logs) {
-      out.push(decodeAnchorLog(network, log));
+    const results = await Promise.allSettled(windows.map(([x, y]) => query(x, y)));
+    let advanced = false;
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (r.status === "rejected" && RATE_LIMITED.test(String((r.reason as Error)?.message ?? r.reason))) {
+        // Rate limited: the range was fine, the pace was not. Wait, then go one window at a time.
+        slowed = true;
+        if (++rateLimited > 8) throw r.reason;
+        await new Promise((ok) => setTimeout(ok, Math.min(16_000, 250 * 2 ** rateLimited)));
+        settled = false;
+        break;
+      }
+      if (r.status === "rejected") {
+        if (span <= MIN_SPAN) throw r.reason;
+        ceiling = Math.max(MIN_SPAN, Math.floor(span / 2));
+        span = Math.max(MIN_SPAN, Math.floor(span / 4));
+        settled = false;
+        break; // retry from the first window that failed
+      }
+      for (const log of r.value) out.push(decodeAnchorLog(network, log));
+      from = windows[i][1] + 1;
+      advanced = true;
+      rateLimited = 0;
+    }
+    if (advanced) {
+      if (span < ceiling) span = Math.min(ceiling, span * 2);
+      else settled = true;
     }
   }
   return out;

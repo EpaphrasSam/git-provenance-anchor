@@ -1,0 +1,3 @@
+#!/usr/bin/env node
+// Git hook entry point; the check itself is in gpa-hook.js.
+require("./gpa-hook.js");

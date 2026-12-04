@@ -13,8 +13,13 @@ import {
   listAnchorsFromEvents,
   loadDeployments,
   networksFromEnv,
+  packageRoot,
   resolveNetworks,
 } from "./lib/chain";
+import { ALIAS_PREFIX, normaliseRepoUrl, readBinding, repoBindingId, resolveBinding } from "./lib/binding";
+import { spawnSync } from "child_process";
+import * as os from "os";
+import { fileURLToPath } from "url";
 import { hashArtifact, hashGitRef, treeHashToBytes32 } from "./lib/git-tree";
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -36,7 +41,7 @@ const program = new Command();
 program
   .name("gpa")
   .description("Git Provenance Anchor verifier and maintainer CLI")
-  .version("2.0.1");
+  .version("2.1.0");
 
 program
   .command("tree-hash")
@@ -126,6 +131,7 @@ program
     },
     [] as string[]
   )
+  .option("--require-all-networks", "Fail when a configured network holds no record for the tag", false)
   .option("--json", "Print JSON report", false)
   .action(
     async (
@@ -139,6 +145,7 @@ program
         sbom?: string;
         network: string[];
         allowMoved: string[];
+        requireAllNetworks?: boolean;
         json?: boolean;
       }
     ) => {
@@ -165,6 +172,7 @@ program
         sbomPath: opts.sbom ? path.resolve(opts.sbom) : undefined,
         networks: opts.network.length > 0 ? opts.network : networksFromEnv(),
         allowMoved: opts.allowMoved,
+        requireAllNetworks: opts.requireAllNetworks,
       });
       if (opts.json) {
         console.log(toJson(report));
@@ -232,6 +240,7 @@ program
     },
     [] as string[]
   )
+  .option("--require-all-networks", "Fail when a tag is recorded on some configured networks but not others", false)
   .option("--json", "Print JSON report", false)
   .action(
     async (opts: {
@@ -239,6 +248,7 @@ program
       repo: string;
       network: string[];
       allowMoved: string[];
+      requireAllNetworks?: boolean;
       json?: boolean;
     }) => {
       const gitRepo = path.resolve(opts.repo);
@@ -254,6 +264,7 @@ program
         projectId,
         networks: opts.network.length > 0 ? opts.network : networksFromEnv(),
         allowMoved: opts.allowMoved,
+        requireAllNetworks: opts.requireAllNetworks,
         listAnchors: async (network) =>
           listAnchorsFromEvents(repoRoot, network, projectId),
       });
@@ -521,7 +532,244 @@ extras
     console.log(`Wrote ${written} (commit it before tagging the release)`);
   });
 
+// ---------------------------------------------------------------------------------------
+// Enforcement: the check where code is fetched (Git hooks, clone, archive download) and the
+// repository URL binding that lets a user's tool find the project from the URL alone.
+// ---------------------------------------------------------------------------------------
+
+const PRODUCTION_NETWORKS = ["arbitrumOne", "opMainnet", "zkSyncEra"];
+const collect = (v: string, acc: string[]) => {
+  acc.push(v);
+  return acc;
+};
+
+/** Networks to read when none are given: GPA_NETWORKS, else the production networks. */
+function defaultNetworks(root: string): string[] {
+  const fromEnv = networksFromEnv();
+  if (fromEnv && fromEnv.length > 0) return fromEnv;
+  const deployed = loadDeployments(root);
+  const production = PRODUCTION_NETWORKS.filter((n) => deployed.has(n));
+  return production.length > 0 ? production : [...deployed.keys()];
+}
+
+/**
+ * The folder holding the hooks. Git ignores hook files without the executable bit, and a
+ * package published from Windows can arrive without it, so set it on Unix-like systems.
+ */
+function hooksDir(): string {
+  const dir = path.join(packageRoot(), "hooks");
+  if (process.platform !== "win32") {
+    for (const f of ["gpa-hook.js", "reference-transaction", "pre-receive", "post-checkout"]) {
+      try {
+        fs.chmodSync(path.join(dir, f), 0o755);
+      } catch {
+        // read-only install: leave as published
+      }
+    }
+  }
+  return dir;
+}
+
+function git(args: string[], cwd?: string): { code: number; out: string } {
+  const r = spawnSync("git", args, { cwd, encoding: "utf8" });
+  return { code: r.status ?? 1, out: (r.stdout ?? "").trim() };
+}
+
+const hooks = program.command("hooks").description("Run the release check inside Git (clone, fetch, push)");
+
+hooks
+  .command("path")
+  .description("Print the folder holding the framework's Git hooks")
+  .action(() => console.log(hooksDir()));
+
+hooks
+  .command("install")
+  .description("Point Git's core.hooksPath at the framework's hooks")
+  .option("--global", "For every repository of this user (git config --global)", false)
+  .option("--repo <path>", "For one existing repository")
+  .option("--force", "Replace a core.hooksPath that is already set", false)
+  .action((opts: { global?: boolean; repo?: string; force?: boolean }) => {
+    if (!opts.global && !opts.repo) throw new Error("Pass --global or --repo <path>");
+    const scope = opts.global ? ["--global"] : ["--local"];
+    const cwd = opts.repo ? path.resolve(opts.repo) : undefined;
+    const current = git(["config", ...scope, "core.hooksPath"], cwd).out;
+    if (current && path.resolve(current) !== hooksDir() && !opts.force) {
+      throw new Error(`core.hooksPath is already ${current}; pass --force to replace it`);
+    }
+    const set = git(["config", ...scope, "core.hooksPath", hooksDir()], cwd);
+    if (set.code !== 0) throw new Error("git config failed");
+    console.log(`core.hooksPath (${opts.global ? "global" : cwd}) = ${hooksDir()}`);
+    console.log("Release tags are now checked against their records whenever Git writes them.");
+  });
+
+hooks
+  .command("uninstall")
+  .description("Remove core.hooksPath if it points at the framework's hooks")
+  .option("--global", "Global setting", false)
+  .option("--repo <path>", "One repository")
+  .action((opts: { global?: boolean; repo?: string }) => {
+    if (!opts.global && !opts.repo) throw new Error("Pass --global or --repo <path>");
+    const scope = opts.global ? ["--global"] : ["--local"];
+    const cwd = opts.repo ? path.resolve(opts.repo) : undefined;
+    const current = git(["config", ...scope, "core.hooksPath"], cwd).out;
+    if (!current || path.resolve(current) !== hooksDir()) {
+      console.log("core.hooksPath does not point at the framework's hooks; nothing changed");
+      return;
+    }
+    git(["config", ...scope, "--unset", "core.hooksPath"], cwd);
+    console.log("core.hooksPath removed");
+  });
+
+program
+  .command("clone")
+  .description("git clone with the release check on for that clone and every later fetch in it")
+  .argument("<url>", "Repository URL")
+  .argument("[dir]", "Target folder (default: as git clone names it)")
+  .option("--network <name>", "Network to check (repeatable)", collect, [] as string[])
+  .action((url: string, dir: string | undefined, opts: { network: string[] }) => {
+    const target = dir ?? normaliseRepoUrl(url).split("/").pop()!;
+    const settings = ["-c", `core.hooksPath=${hooksDir()}`];
+    for (const n of opts.network) settings.push("-c", `gpa.network=${n}`);
+    const r = spawnSync("git", [...settings, "clone", url, target], { stdio: "inherit" });
+    if ((r.status ?? 1) !== 0) process.exit(r.status ?? 1);
+    git(["config", "--local", "core.hooksPath", hooksDir()], target);
+    for (const [i, n] of opts.network.entries()) {
+      git(["config", "--local", ...(i === 0 ? [] : ["--add"]), "gpa.network", n], target);
+    }
+  });
+
+program
+  .command("download")
+  .description("Download a release archive and keep it only if it matches the release record")
+  .argument("<url>", "Archive URL (https://, http:// or file://)")
+  .requiredOption("--tag <tag>", "Release tag the archive should match")
+  .option("--project <id>", "Project id")
+  .option("--repo-url <url>", "Find the project from this repository URL's on-chain binding")
+  .option("-o, --output <file>", "Where to save the archive (default: the URL's file name)")
+  .option("--network <name>", "Network to check (repeatable)", collect, [] as string[])
+  .option("--allow-moved <glob>", "Accept re-recorded records for tags meant to move", collect, [] as string[])
+  .option("--require-all-networks", "Fail when a configured network holds no record", false)
+  .action(
+    async (
+      url: string,
+      opts: {
+        tag: string;
+        project?: string;
+        repoUrl?: string;
+        output?: string;
+        network: string[];
+        allowMoved: string[];
+        requireAllNetworks?: boolean;
+      }
+    ) => {
+      const root = findRepoRoot();
+      const networks = opts.network.length > 0 ? opts.network : defaultNetworks(root);
+      let projectId = opts.project ?? "";
+      if (!projectId && opts.repoUrl) projectId = await resolveBinding(root, networks, opts.repoUrl);
+      if (!projectId) throw new Error("Pass --project, or --repo-url for a repository bound on chain");
+      const name = path.basename(new URL(url).pathname) || "archive.tar.gz";
+      const output = path.resolve(opts.output ?? name);
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gpa-download-"));
+      const tmp = path.join(tmpDir, name);
+      try {
+        if (url.startsWith("file://")) {
+          fs.copyFileSync(fileURLToPath(url), tmp);
+        } else {
+          const res = await fetch(url, { redirect: "follow" });
+          if (!res.ok) throw new Error(`download failed: HTTP ${res.status}`);
+          fs.writeFileSync(tmp, Buffer.from(await res.arrayBuffer()));
+        }
+        const report = await verifyArtifact({
+          artifact: tmp,
+          projectId,
+          tag: opts.tag,
+          repoRoot: root,
+          manifest: null,
+          networks,
+          allowMoved: opts.allowMoved,
+          requireAllNetworks: opts.requireAllNetworks,
+        });
+        if (report.status === "fail" || report.status === "superseded") {
+          console.error(`status: ${report.status}`);
+          console.error(report.message);
+          console.error(`REFUSED: the ${opts.tag} archive does not match its release record; nothing saved`);
+          process.exitCode = 1;
+          return;
+        }
+        fs.copyFileSync(tmp, output);
+        console.log(`status: ${report.status}`);
+        console.log(report.message);
+        console.log(`saved ${output}`);
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    }
+  );
+
+program
+  .command("bind")
+  .description("Bind a repository URL to the project on chain, so users' tools can find it from the URL")
+  .requiredOption("--repo-url <url>", "Repository URL, e.g. https://github.com/owner/repo")
+  .option("--project <id>", "Project id (default: from manifest)")
+  .option("--network <name>", "Network (repeatable; default: the production networks)", collect, [] as string[])
+  .action(async (opts: { repoUrl: string; project?: string; network: string[] }) => {
+    const root = findRepoRoot();
+    const manifest = tryLoadManifest(process.cwd()) ?? tryLoadManifest(root);
+    const projectId = (opts.project ?? manifest?.projectId ?? "").toLowerCase();
+    if (!projectId) throw new Error("Pass --project or run inside a repository with a manifest");
+    const bindingId = repoBindingId(opts.repoUrl);
+    const networks = opts.network.length > 0 ? opts.network : defaultNetworks(root);
+    console.log(`binding ${normaliseRepoUrl(opts.repoUrl)} (${bindingId}) to ${projectId}`);
+    for (const network of networks) {
+      const { contract, wallet } = await getWriteContract(root, network);
+      const [owner] = (await contract.getProject(projectId)) as [string, string];
+      if (owner.toLowerCase() !== wallet.address.toLowerCase()) {
+        throw new Error(`${network}: ${wallet.address} does not own ${projectId}; bind from the project owner's key`);
+      }
+      const existing = await readBinding(root, network, opts.repoUrl).catch(() => null);
+      if (existing && existing.projectId === projectId) {
+        console.log(`${network}: already bound; skipping`);
+        continue;
+      }
+      if (existing && existing.projectId) {
+        throw new Error(`${network}: this URL is already bound to ${existing.projectId}`);
+      }
+      const tx = await contract.registerProject(bindingId, `${ALIAS_PREFIX}${projectId}`);
+      const receipt = await tx.wait();
+      console.log(`${network}: tx=${receipt.hash} status=${receipt.status}`);
+    }
+  });
+
+program
+  .command("binding")
+  .description("Show which project a repository URL is bound to on each network")
+  .argument("<url>", "Repository URL")
+  .option("--network <name>", "Network (repeatable; default: the production networks)", collect, [] as string[])
+  .action(async (url: string, opts: { network: string[] }) => {
+    const root = findRepoRoot();
+    const networks = opts.network.length > 0 ? opts.network : defaultNetworks(root);
+    console.log(`${normaliseRepoUrl(url)} -> ${repoBindingId(url)}`);
+    for (const network of networks) {
+      try {
+        const r = await readBinding(root, network, url);
+        console.log(`${network}: ${r.projectId || "not bound"}${r.projectId ? ` (owner ${r.owner})` : ""}`);
+      } catch (err) {
+        console.log(`${network}: error: ${err instanceof Error ? err.message : err}`);
+        process.exitCode = 1;
+      }
+    }
+  });
+
 async function main(): Promise<void> {
+  // A hard limit for callers such as Git hooks, which must not hang (portable, unlike the
+  // `timeout` command, which differs between Git for Windows and Unix).
+  const deadline = Number(process.env.GPA_DEADLINE_MS ?? "");
+  if (deadline > 0) {
+    setTimeout(() => {
+      console.error(`gpa: stopped after ${deadline / 1000} s (GPA_DEADLINE_MS)`);
+      process.exit(124);
+    }, deadline).unref();
+  }
   await program.parseAsync(process.argv);
 }
 

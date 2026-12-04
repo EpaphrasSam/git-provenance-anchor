@@ -1,6 +1,6 @@
 {
   "name": "git-provenance-anchor",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Trust-minimized software provenance for Git using selective Layer-2 blockchain anchoring",
   "license": "Apache-2.0",
   "author": "EpaphrasSam",
@@ -28,6 +28,7 @@
   },
   "files": [
     "dist",
+    "hooks",
     "cli/bin/gpa.js",
     "cli/bin/git-provenance-anchor.js",
     "manifest-schema",

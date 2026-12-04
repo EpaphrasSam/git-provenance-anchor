@@ -69,7 +69,33 @@ describe("verify report regressions", function () {
     expect(mismatching.message).to.include("SBOM hash mismatch");
   });
 
-  it("fails when any configured network lacks the anchor", async () => {
+  it("passes when one network matches and another holds no record, and says so", async () => {
+    const fixture = await artifactFixture();
+    const options = {
+      artifact: fixture.directory,
+      projectId,
+      tag,
+      repoRoot,
+      manifest: null,
+      networks: ["alpha", "beta"],
+      fetchAnchor: async (_root: string, network: string) =>
+        anchor(fixture.treeHash, ethers.ZeroHash, network === "alpha"),
+    };
+    const report = await verifyArtifact(options);
+
+    expect(report.status).to.equal("pass");
+    expect(report.networks.map((item) => [item.network, item.anchor.present])).to.deep.equal([
+      ["alpha", true],
+      ["beta", false],
+    ]);
+    expect(report.message).to.include("recorded on 1 of 2 networks (no record on beta)");
+
+    const strict = await verifyArtifact({ ...options, requireAllNetworks: true });
+    expect(strict.status).to.equal("fail");
+    expect(strict.message).to.include("Missing anchor on configured network(s): beta");
+  });
+
+  it("still fails when the only network holding a record disagrees with the artifact", async () => {
     const fixture = await artifactFixture();
     const report = await verifyArtifact({
       artifact: fixture.directory,
@@ -78,16 +104,36 @@ describe("verify report regressions", function () {
       repoRoot,
       manifest: null,
       networks: ["alpha", "beta"],
-      fetchAnchor: async (_root, network) =>
-        anchor(fixture.treeHash, ethers.ZeroHash, network === "alpha"),
+      fetchAnchor: async (_root, network) => anchor("f".repeat(40), ethers.ZeroHash, network === "alpha"),
     });
-
     expect(report.status).to.equal("fail");
-    expect(report.networks.map((item) => [item.network, item.anchor.present])).to.deep.equal([
-      ["alpha", true],
-      ["beta", false],
-    ]);
-    expect(report.message).to.include("beta");
+  });
+
+  it("reads the manifest from the ref itself when verifying a Git ref in a bare repository", async () => {
+    const work = await fs.promises.mkdtemp(path.join(os.tmpdir(), "gpa-ref-manifest-"));
+    fs.writeFileSync(path.join(work, "a.txt"), "a\n");
+    fs.writeFileSync(
+      path.join(work, ".provenance-manifest.json"),
+      JSON.stringify({ schemaVersion: 1, projectId, label: "ref-manifest", extras: [] }, null, 2) + "\n"
+    );
+    for (const args of [["init"], ["config", "user.email", "gpa@test.local"], ["config", "user.name", "GPA"], ["add", "."], ["commit", "-m", "r"], ["tag", tag]]) {
+      assertGitOk(runGit(args, { cwd: work }), args[0]);
+    }
+    const treeHash = runGit(["rev-parse", `${tag}^{tree}`], { cwd: work }).stdout.trim();
+    const bare = `${work}-bare.git`;
+    assertGitOk(runGit(["clone", "-q", "--bare", work, bare], { cwd: os.tmpdir() }), "clone --bare");
+
+    const report = await verifyArtifact({
+      gitRef: tag,
+      gitRepo: bare,
+      projectId,
+      tag,
+      repoRoot,
+      networks: ["alpha"],
+      fetchAnchor: async () => anchor(treeHash, ethers.ZeroHash),
+    });
+    expect(report.status).to.equal("pass");
+    expect(report.manifestSource).to.equal("artifact");
   });
 
   it("fails when configured networks anchor different tree hashes", async () => {
@@ -108,7 +154,7 @@ describe("verify report regressions", function () {
     expect(report.message).to.include("Networks disagree on the anchored tree hash");
   });
 
-  it("fails reverify when a configured network lacks an expected anchor", async () => {
+  it("reports, but passes, a tag that one configured network has not recorded; fails with requireAllNetworks", async () => {
     const fixture = await artifactFixture();
     assertGitOk(runGit(["init"], { cwd: fixture.directory }), "init");
     assertGitOk(runGit(["config", "user.email", "gpa@test.local"], { cwd: fixture.directory }), "email");
@@ -118,18 +164,20 @@ describe("verify report regressions", function () {
     assertGitOk(runGit(["tag", tag], { cwd: fixture.directory }), "tag");
     const treeHash = runGit(["rev-parse", `${tag}^{tree}`], { cwd: fixture.directory }).stdout.trim();
 
-    const result = await reverifyProject({
+    const reverifyOptions = {
       repoRoot,
       gitRepo: fixture.directory,
       projectId,
       networks: ["alpha", "beta"],
-      listAnchors: async (network) =>
+      listAnchors: async (network: string) =>
         network === "alpha"
           ? [{ network, kind: 0, ref: tag, treeHash: treeHashToBytes32(treeHash), revision: 1 }]
           : [],
-    });
-
-    expect(result.status).to.equal("fail");
+    };
+    const result = await reverifyProject(reverifyOptions);
+    expect(result.status).to.equal("pass");
+    const strict = await reverifyProject({ ...reverifyOptions, requireAllNetworks: true });
+    expect(strict.status).to.equal("fail");
     expect(result.items).to.deep.include({
       network: "beta",
       kind: 0,

@@ -36,7 +36,11 @@ export function manifestPathFor(repoRoot: string): string {
 }
 
 export function loadManifest(filePath: string): ProvenanceManifest {
-  const raw = fs.readFileSync(filePath, "utf8");
+  return parseManifest(fs.readFileSync(filePath, "utf8"), filePath);
+}
+
+/** Parses and validates manifest text, such as the copy stored in a Git tree. */
+export function parseManifest(raw: string, filePath = MANIFEST_FILE): ProvenanceManifest {
   let data: unknown;
   try {
     data = JSON.parse(raw);

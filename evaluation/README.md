@@ -16,6 +16,13 @@ those were run on 2.0.1: `functional-validation.md` rows 5 and 6,
 `generated-extra-adversary.md`, `gittuf-comparison.md`, `recording-step.md`,
 `ladisa-coverage.md` and the template counts in `workflow-impact.md`.
 
+2.1.0 adds the Git hooks, `gpa clone`, `gpa download` and the repository URL
+binding (`git-native-enforcement.md`). It also reads the manifest from the ref
+itself in `verify --ref`, and no longer fails a tag that some configured
+network has not recorded when every network holding a record agrees
+(`--require-all-networks` keeps the earlier rule). The records above are not
+affected: every tag they check is recorded on every network they read.
+
 The earlier live records name `v1.0.1` (commit
 `505671a747ad353ca197401ed845fa472ac728df`, tree
 `c292e36f7a3a2455432b4a3670807f4e133ed559`), the release they were taken on.
@@ -59,6 +66,7 @@ operator tooling, not just documentation of this deployment.
 | `lfs-supplement.md` | One public LFS repo, labelled extra, not in the original twelve; `hashGitRef` matches Git and sees the pointer, not the LFS object | `npx ts-node --transpile-only scripts/lfs-supplement.ts` |
 | `generated-extra-adversary.md` | A schema 2 manifest rejects different bytes at a declared generated path, and editing the manifest to match fails on the tree; schema 1 reports such files as unchecked | `npm run extras:adversary` |
 | `gittuf-comparison.md` | Both systems on one bench, fifteen attack scenarios plus five release-record scenarios: what each detects for a fresh clone | `bash evaluation/data/gittuf-comparison/00_setup.sh`, then the scenario scripts |
+| `git-native-enforcement.md` | Git itself refuses a moved, rolled-back or rewritten release tag on clone, fetch and push through its hooks; archives through `gpa download`; URL binding; which tools run the hook; public-network timings | `bash evaluation/data/git-native/setup.sh`, then `bash evaluation/data/git-native/scen.sh <scenario>` |
 | `release-2.0.1.md` | The 2.0.1 release recorded once on all three production networks by GitHub, confirmed by GitLab, with its SBOM kept on the release; live checks of `v2.0.1` and of `v2.0.0` with its SBOM | `gpa verify --ref v2.0.1 --tag v2.0.1 --network arbitrumOne --network opMainnet --network zkSyncEra` |
 | `recording-step.md` | A second CI platform or a re-run on an already recorded tag skips the write and checks the tree only; a moved tag is still refused | `bash evaluation/data/recording-step/record-step.sh` on the bench |
 | `workflow-tamper-protection.md` | Which GitHub branch protection configuration actually prevents the anchoring workflow being edited, and which only appears to | manual `gh api` calls, recorded in the file |

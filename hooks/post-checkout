@@ -1,0 +1,28 @@
+#!/bin/sh
+# After a clone (first argument is the null ref), list every release the chain has recorded
+# for this project and report any that the clone does not have: a release the forge hid.
+case "$1" in 0000000000000000000000000000000000000000) ;; *) exit 0;; esac
+GPA=${GPA_PACKAGE:-$(cd "$(dirname "$0")/.." && pwd)}
+[ "$(git config --bool gpa.skip)" = true ] && exit 0
+# Off unless asked for: listing every recorded release reads each network's whole event log,
+# which took minutes on public endpoints. `gpa reverify`, run on a schedule, finds the same thing.
+[ "$(git config --bool gpa.checkMissing)" = true ] || exit 0
+url=$(git config remote.origin.url)
+pid=""
+case "$url" in *://*) pid=$(git config --get-urlmatch gpa.project "$url" 2>/dev/null);; esac
+[ -z "$pid" ] && pid=$(git config --local gpa.project)
+# MSYS_NO_PATHCONV stops Git for Windows rewriting the script text as if it were a path.
+[ -z "$pid" ] && pid=$(MSYS_NO_PATHCONV=1 node -e 'try{const p=require("path").join(process.cwd(),".provenance-manifest.json");console.log(require(p).projectId||"")}catch{}' 2>/dev/null)
+[ -z "$pid" ] && exit 0
+nets=""; for n in $(git config --get-all gpa.network); do nets="$nets --network $n"; done
+[ -z "$nets" ] && nets="--network arbitrumOne --network opMainnet --network zkSyncEra"
+t=$(git config gpa.timeout); t=${t:-60}
+if ! out=$(GPA_DEADLINE_MS=$((t * 1000)) node "$GPA/cli/bin/gpa.js" reverify --project "$pid" $nets --json 2>/dev/null) && [ -z "$out" ]; then
+  echo "gpa: could not list the recorded releases within ${t} s; run 'gpa reverify' to check for hidden releases" >&2
+  exit 0
+fi
+missing=$(printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s);console.log([...new Set(r.items.filter(i=>i.status==="missing_ref").map(i=>i.ref))].sort().join(" "))}catch{}})')
+[ -z "$missing" ] && exit 0
+echo "gpa: recorded release(s) missing from this clone: $missing" >&2
+[ "$(git config --bool gpa.requireRecord)" = true ] && exit 1
+exit 0

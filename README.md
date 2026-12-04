@@ -39,24 +39,85 @@ release: it passes, the history is printed, and an SBOM matching any of those re
 to move, such as a `v1` that follows the latest `v1.x.y`, are accepted only when the verifier names
 them with `--allow-moved`.
 
-The system is a **detective** control, not a preventive one: it converts silent tampering into
-detectable mismatch. An attacker who has stolen a project's anchoring key can record a new release
-that verifies; rewriting a release that is already recorded shows as `superseded`. That risk is
-bounded by per-repository keys and on-chain revocation (`gpa allowlist remove`) rather than prevented.
+**Where code is fetched.** The same comparison runs inside Git. With the framework's hooks
+installed (`gpa hooks install --global`, or `gpa clone <url>` for one repository), Git itself
+refuses a release tag that no longer matches its record when it clones or fetches, and a server
+running the `pre-receive` hook rejects a push that moves one. `gpa download` does the same for
+release archives: it keeps an archive only if it matches. A maintainer can bind the repository
+URL to the project on chain (`gpa bind`), so a user's tool finds the project from the URL alone,
+even if the repository has been replaced. See [Enforcing the record where code is fetched](#enforcing-the-record-where-code-is-fetched).
+
+Without those, the record is a detective control: it turns silent tampering into a mismatch that
+anyone can find. In both cases an attacker who has stolen a project's anchoring key can record a
+new release that verifies; rewriting a release that is already recorded shows as `superseded`.
+That risk is bounded by per-repository keys and on-chain revocation (`gpa allowlist remove`)
+rather than prevented.
 
 ### Verification results
 
 | Status | Meaning |
 |--------|---------|
-| `pass` | The artifact's tree hash equals the release record on every configured network |
+| `pass` | The artifact's tree hash equals the release record on every configured network that holds one. A network without a record is reported in the message, and fails only with `--require-all-networks` |
 | `pass_with_extras` | It matches after removing declared generated files, and each declared file matches its recorded digest |
 | `pass_with_unchecked_extras` | It matches after removing paths declared by a schema 1 manifest, which records no digests, so those paths were not content-checked |
 | `superseded` | The release record was written again with a different tree, and the tag was not allowed to move; the report says whether the artifact matches the first record |
-| `fail` | Anything else: content mismatch, missing record, networks disagree, SBOM mismatch, or a declared file that differs from its digest |
+| `fail` | Anything else: content mismatch, no record on any network, networks disagree, SBOM mismatch, or a declared file that differs from its digest |
 
 `verify` exits non-zero for `superseded` and `fail`. `reverify` reports `ok`, `moved`,
 `missing_ref`, `missing_anchor`, `superseded` or `network_error` per record.
 `gpa anchors --all` lists every revision of every record from the event log.
+
+## Enforcing the record where code is fetched
+
+```bash
+gpa hooks install --global                 # every repository of this user
+gpa clone https://github.com/owner/repo    # or: one clone, and every later fetch in it
+gpa download https://github.com/owner/repo/archive/refs/tags/v1.2.0.tar.gz \
+  --tag v1.2.0 --repo-url https://github.com/owner/repo
+```
+
+Git's `reference-transaction` hook sees every ref Git is about to write. For each incoming
+release tag the hook reads the tag's record on each network and Git refuses the whole update if
+any network holds a different tree, or a record that was rewritten (`superseded`). A tag with
+no record gives a warning (or a refusal with `gpa.requireRecord=true`). If no network can be
+read, the update is refused, since a check that cannot run must not pass; `gpa.failClosed=false`
+turns that into a warning. Networks that answer decide when others do not. With
+`gpa.checkMissing=true`, `post-checkout` also lists, after a clone, recorded releases the clone
+did not receive; it is off by default because it reads every network's whole event log, which
+took minutes on public endpoints, and a scheduled `gpa reverify` finds the same thing. The same
+check runs on a server as `pre-receive`.
+
+| Git setting | Effect |
+|---|---|
+| `gpa.<url>.project` | Pin the project for a remote URL |
+| `gpa.network` | Networks to read (repeatable; default Arbitrum One, OP Mainnet, zkSync Era) |
+| `gpa.requireRecord` | Refuse release tags that have no record |
+| `gpa.requireAllNetworks` | Refuse a tag that some configured network has not recorded |
+| `gpa.allowMoved` | Tags meant to move, such as `v1` (repeatable) |
+| `gpa.failClosed` | `false` lets a release tag through, with a warning, when no network can be read (default: refuse) |
+| `gpa.timeout` | Seconds before giving up on the networks (default 60) |
+| `gpa.networkTimeout` | Seconds one network may take before it counts as unreadable, so the others decide (default 20) |
+| `gpa.checkMissing` | `true` lists recorded releases a clone did not receive (off by default; slow) |
+| `gpa.skip` | Turn the check off |
+
+The project is found from, in order: a pin, the on-chain binding for the remote URL, the ID the
+clone saved at its first clone, then the incoming tags' manifests (trust on first use). A
+maintainer creates the binding once per network, from the key that owns the project:
+
+```bash
+gpa bind --repo-url https://github.com/owner/repo
+gpa binding https://github.com/owner/repo      # anyone can read it
+```
+
+A binding is first come, first served. Someone can bind the URL of a repository that has not
+opted in, which makes the check refuse that repository for users who have no pin; a pin
+overrides it.
+
+The hooks run wherever Git's own command-line program fetches: `git`, npm and pip Git
+dependencies, Go with `GOPROXY=direct`, and Cargo with `net.git-fetch-with-cli = true`. They do
+not run for Go's default module proxy or Cargo's built-in Git library, which do not use Git, or
+for archives downloaded without `gpa download`. Measurements are in
+`evaluation/git-native-enforcement.md`.
 
 ## Supported networks
 
@@ -168,7 +229,7 @@ gpa --help
 Without a global install:
 
 ```bash
-npx --yes --package git-provenance-anchor@2.0.1 -- gpa --help
+npx --yes --package git-provenance-anchor@2.1.0 -- gpa --help
 ```
 
 This is a research prototype, not a production product. Clone this repository to reproduce the
@@ -230,6 +291,7 @@ test/               contract and CLI test suites
 scripts/            deployment, operational and measurement scripts
 deployments/        per-network deployment records
 cli/                verifier CLI (`gpa`)
+hooks/              Git hooks that run the check on clone, fetch and push
 workflows/          CI templates for adopting projects
 .github/workflows/  this repository's own anchoring workflow
 manifest-schema/    JSON Schema for .provenance-manifest.json

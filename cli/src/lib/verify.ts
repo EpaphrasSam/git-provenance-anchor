@@ -12,6 +12,7 @@ import {
 import {
   MANIFEST_FILE,
   loadManifest,
+  parseManifest,
   resolveExtraPaths,
   tryLoadManifest,
   type ProvenanceManifest,
@@ -23,7 +24,7 @@ import {
   loadDeployments,
   type AnchorView,
 } from "./chain";
-import { gitTreeHash } from "./git-exec";
+import { assertGitOk, gitTreeHash, runGit } from "./git-exec";
 
 /**
  * Verification outcomes.
@@ -128,6 +129,12 @@ export async function verifyArtifact(options: {
   sbomPath?: string;
   /** Tag globs the verifier accepts as deliberately movable (for example "v1"). */
   allowMoved?: string[];
+  /**
+   * Treat a configured network that holds no record as a failure. Off by default: a network
+   * without a record is not evidence of tampering, since a matching record cannot be written
+   * without the project's key, and every network that does hold one must still agree.
+   */
+  requireAllNetworks?: boolean;
   fetchAnchor?: typeof fetchAnchor;
   listHistory?: HistoryLister;
 }): Promise<VerifyReport> {
@@ -160,7 +167,16 @@ export async function verifyArtifact(options: {
     let extrasManifest: ProvenanceManifest | null = manifest ?? null;
     let manifestSource: VerifyReport["manifestSource"] = manifest ? "local" : "none";
     const contentRoot = "contentRoot" in full ? (full as { contentRoot: string }).contentRoot : null;
-    if (contentRoot && full.paths.includes(MANIFEST_FILE)) {
+    if (options.gitRef && full.paths.includes(MANIFEST_FILE)) {
+      // A Git ref has no files on disk: read the manifest from the ref's own tree, not from
+      // whatever happens to be checked out (or nothing, in a bare repository).
+      const shown = runGit(["show", `${options.gitRef}:${MANIFEST_FILE}`], {
+        cwd: path.resolve(options.gitRepo ?? options.repoRoot),
+      });
+      assertGitOk(shown, `read ${MANIFEST_FILE} from ${options.gitRef}`);
+      extrasManifest = parseManifest(shown.stdout, `${options.gitRef}:${MANIFEST_FILE}`);
+      manifestSource = "artifact";
+    } else if (contentRoot && full.paths.includes(MANIFEST_FILE)) {
       extrasManifest = loadManifest(path.join(contentRoot, MANIFEST_FILE));
       manifestSource = "artifact";
     }
@@ -249,6 +265,12 @@ export async function verifyArtifact(options: {
 
     const finish = (report: Omit<VerifyReport, keyof typeof base> & Partial<VerifyReport>): VerifyReport => {
       const out: VerifyReport = { ...base, ...report } as VerifyReport;
+      const unrecorded = networkResults.filter((n) => !n.anchor.present);
+      if (!options.requireAllNetworks && unrecorded.length > 0 && unrecorded.length < networkResults.length && out.status !== "fail") {
+        out.message +=
+          `; recorded on ${networkResults.length - unrecorded.length} of ${networkResults.length} networks` +
+          ` (no record on ${unrecorded.map((n) => n.network).join(", ")})`;
+      }
       if (!superseded) {
         if (allowedMove && treeMoved && out.status !== "fail") {
           out.message += `; ${options.tag} was re-recorded and is accepted as movable (--allow-moved)`;
@@ -297,7 +319,8 @@ export async function verifyArtifact(options: {
     const expectedHexes = new Set(
       present.map((n) => bytes32ToTreeHashHex(n.anchor.treeHash))
     );
-    const missing = networkResults.filter((n) => !n.anchor.present);
+    const absent = networkResults.filter((n) => !n.anchor.present);
+    const missing = options.requireAllNetworks ? absent : [];
     const sbomMismatch = present.filter((n) => n.matchesSbom === false);
 
     const matchFull = expectedHexes.has(full.treeHashHex);
@@ -455,6 +478,8 @@ export async function reverifyProject(options: {
   networks?: string[];
   /** Tag globs the verifier accepts as deliberately movable (for example "v1"). */
   allowMoved?: string[];
+  /** Treat a tag recorded on some configured networks but not others as a failure. */
+  requireAllNetworks?: boolean;
   listAnchors: (network: string) => Promise<
     Array<{ network: string; kind: number; ref: string; treeHash: string; revision: number }>
   >;
@@ -467,11 +492,19 @@ export async function reverifyProject(options: {
   const firstByNetwork = new Map<string, Map<string, Listed>>();
   const treesByNetwork = new Map<string, Map<string, Set<string>>>();
 
-  for (const network of networks) {
-    let listed: Listed[];
-    try {
-      listed = await options.listAnchors(network);
-    } catch (err) {
+  // Read every network at once; the slow part is each network's event log.
+  const listings = await Promise.all(
+    networks.map(async (network) => {
+      try {
+        return { network, listed: await options.listAnchors(network), error: null as unknown };
+      } catch (err) {
+        return { network, listed: [] as Listed[], error: err as unknown };
+      }
+    })
+  );
+  for (const { network, listed, error } of listings) {
+    if (error) {
+      const err = error;
       items.push({
         network,
         kind: KIND_TAG,
@@ -583,6 +616,12 @@ export async function reverifyProject(options: {
     }
   }
 
-  const status = items.every((i) => i.status === "ok") ? "pass" : "fail";
+  // A tag that some networks have not recorded is reported, but is not a failure on its own:
+  // every network that does hold a record has been compared above.
+  const status = items.every(
+    (i) => i.status === "ok" || (i.status === "missing_anchor" && i.ref !== "*" && !options.requireAllNetworks)
+  )
+    ? "pass"
+    : "fail";
   return { items, status };
 }
