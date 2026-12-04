@@ -35,13 +35,16 @@ and size 184292. Clone used `GIT_LFS_SKIP_SMUDGE=1`. Raw ledger:
 
 ## Result
 
+Run 2026-12-04 with `git-provenance-anchor` 2.1.1 on Linux.
+
 `hashGitRef` matched `git rev-parse HEAD^{tree}`:
 `2349eeb201ceeacfc86a3c4de7a57158aea5f5f7`. It reported `sample.pdf` as an LFS
 pointer. The object store holds the pointer, not the PDF. Replacing the LFS
 object behind that oid would not change this tree hash.
 
-`hashDirectory` did not match, because the Windows checkout rewrote `README.md`
-to CRLF. The pointer file itself stayed LF. That is `core.autocrlf`, already
+`hashDirectory` of the checkout also matched. On a Windows checkout with
+`core.autocrlf` on, `README.md` is rewritten to CRLF and the directory hash
+differs; the pointer file stays LF. That is line-ending conversion, already
 documented for working-tree hashing, not an LFS miss.
 
 This does not put LFS objects inside the commitment. It shows the boundary on a

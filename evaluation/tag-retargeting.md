@@ -1,10 +1,33 @@
 # Tag retargeting detected by re-verification
 
-Run on 2026-08-03 against the live testnet anchors for tag `v0.4.0-m4`, with the
-0.4.0 milestone CLI. The `moved` comparison in `gpa reverify` is the same in
-2.0.1. The same attack, with the recording job then running on the moved tag, is
-re-run on 2.0.1 in `gittuf-comparison.md` (S1, S9, S9b).
-This is Chapter 3 functional validation test 4 (the tj-actions pattern).
+This is Chapter 3 functional validation test 4 (the tj-actions pattern). The same
+attack, with the recording job then running on the moved tag, is in
+`gittuf-comparison.md` (S1, S9, S9b).
+
+## On the production networks with the published 2.1.1
+
+Run with the published `git-provenance-anchor` 2.1.1 (npm) in a fresh clone of this
+repository, against the records on Arbitrum One, OP Mainnet and zkSync Era. The tag
+was moved locally only; nothing was pushed. Full output:
+`data/tag-retargeting-2.1.1.txt`.
+
+| Run | Change before the run | Exit | `v2.1.1` on all three networks | Wall clock |
+| --- | --- | --- | --- | --- |
+| Baseline | none | 0 (`pass`) | `ok` | 163.7 s |
+| Moved | `git tag -f v2.1.1 v2.1.0` | 1 (`fail`) | `moved` (current `661a28bb…`, recorded `0846882c…`) | 175.4 s |
+| Restored | `git tag -f v2.1.1 663e2a21…` | 0 (`pass`) | `ok` | 169.1 s |
+
+Every other tag line was the same in all three runs. `v1.0.0` is recorded on
+Arbitrum One only, so OP Mainnet and zkSync Era report `missing_anchor` for it,
+which does not fail a run. The OP Mainnet snapshot of `main` is `ok` in every run
+(1 recorded snapshot in the branch history); Arbitrum One and zkSync Era hold no
+snapshot of `main` and report `missing_anchor`.
+
+Most of each run is reading the networks' event logs through public endpoints.
+
+## Earlier run on the test networks
+
+Run against the testnet records for tag `v0.4.0-m4`, with the 0.4.0 milestone CLI.
 
 ## What is being tested
 

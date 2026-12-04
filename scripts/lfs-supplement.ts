@@ -85,7 +85,11 @@ async function main() {
     pointerOid: POINTER_OID,
     pointerHead: pointerOnDisk.split(/\r?\n/).slice(0, 3),
     note:
-      "hashGitRef reads the object store and matches git. hashDirectory hashed the Windows checkout, where README.md has CRLF; that mismatch is core.autocrlf, not LFS. The tree hash covers the 131-byte pointer, not the 184292-byte PDF.",
+      "hashGitRef reads the object store and matches git. " +
+      (fromDir.treeHashHex === gitTree
+        ? "hashDirectory of the checkout also matches. "
+        : "hashDirectory of the checkout does not match; on Windows this comes from core.autocrlf converting README.md to CRLF, not from LFS. ") +
+      "The tree hash covers the 131-byte pointer, not the 184292-byte PDF.",
   };
 
   const outPath = path.join(findRepoRoot(), "evaluation", "data", "lfs-supplement.json");

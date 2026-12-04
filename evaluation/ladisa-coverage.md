@@ -1,7 +1,7 @@
 # Attack coverage against the Ladisa et al. taxonomy
 
-Run 2026-08-12; re-run 2026-12-03 against the 2.0.1 verifier. The counts did not
-change. The rationale for three conditional positions now says that declared
+Run 2026-08-12; re-run 2026-12-04 against the 2.1.1 verifier. The classification
+file is unchanged. The rationale for three conditional positions now says that declared
 generated files are checked under a schema 2 manifest; they stay conditional
 because a compiled binary is still not checked. Full classification: `data/ladisa-classification.csv`, one row per
 node instance. Run `python3 evaluation/ladisa-classify.py` from the repository

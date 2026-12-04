@@ -1,0 +1,107 @@
+gpa --version: 2.1.1
+hooks: core.hooksPath=none; .git/hooks non-sample: 
+### B1-baseline start 2026-12-04T17:48:24Z
+status: pass
+arbitrumOne TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+arbitrumOne TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+arbitrumOne TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+arbitrumOne TAG v1.0.0: ok current=ea18f02330eb7afc1c70907f5dda957b33ab1626 anchored=ea18f02330eb7afc1c70907f5dda957b33ab1626
+arbitrumOne TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+arbitrumOne TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+arbitrumOne TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+arbitrumOne TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+arbitrumOne TAG v2.1.1: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+arbitrumOne SNAPSHOT main: missing_anchor (Configured network has no corresponding anchor)
+opMainnet TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+opMainnet TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+opMainnet TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+opMainnet TAG v1.0.0: missing_anchor (Configured network has no corresponding anchor)
+opMainnet TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+opMainnet TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+opMainnet TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+opMainnet TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+opMainnet TAG v2.1.1: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+opMainnet SNAPSHOT main: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=9bbb494a8d862b597e27bfd69f798ba6ce00fc41 (1 recorded snapshot in the branch history)
+zkSyncEra TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+zkSyncEra TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+zkSyncEra TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+zkSyncEra TAG v1.0.0: missing_anchor (Configured network has no corresponding anchor)
+zkSyncEra TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+zkSyncEra TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+zkSyncEra TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+zkSyncEra TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+zkSyncEra TAG v2.1.1: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+zkSyncEra SNAPSHOT main: missing_anchor (Configured network has no corresponding anchor)
+### B1-baseline exit=0 wall=163.7s end 2026-12-04T17:51:08Z
+### B2 2026-12-04T17:51:08Z: git -c gpa.skip=true tag -f v2.1.1 v2.1.0
+Updated tag 'v2.1.1' (was 663e2a2)
+tag exit=0  v2.1.1 -> f7f036176da3a9d687c3a94d857d76cc08cb2736
+### B2-moved start 2026-12-04T17:51:08Z
+status: fail
+arbitrumOne TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+arbitrumOne TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+arbitrumOne TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+arbitrumOne TAG v1.0.0: ok current=ea18f02330eb7afc1c70907f5dda957b33ab1626 anchored=ea18f02330eb7afc1c70907f5dda957b33ab1626
+arbitrumOne TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+arbitrumOne TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+arbitrumOne TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+arbitrumOne TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+arbitrumOne TAG v2.1.1: moved current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+arbitrumOne SNAPSHOT main: missing_anchor (Configured network has no corresponding anchor)
+opMainnet TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+opMainnet TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+opMainnet TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+opMainnet TAG v1.0.0: missing_anchor (Configured network has no corresponding anchor)
+opMainnet TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+opMainnet TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+opMainnet TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+opMainnet TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+opMainnet TAG v2.1.1: moved current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+opMainnet SNAPSHOT main: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=9bbb494a8d862b597e27bfd69f798ba6ce00fc41 (1 recorded snapshot in the branch history)
+zkSyncEra TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+zkSyncEra TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+zkSyncEra TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+zkSyncEra TAG v1.0.0: missing_anchor (Configured network has no corresponding anchor)
+zkSyncEra TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+zkSyncEra TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+zkSyncEra TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+zkSyncEra TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+zkSyncEra TAG v2.1.1: moved current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+zkSyncEra SNAPSHOT main: missing_anchor (Configured network has no corresponding anchor)
+### B2-moved exit=1 wall=175.4s end 2026-12-04T17:54:04Z
+### B3 2026-12-04T17:54:04Z: git -c gpa.skip=true tag -f v2.1.1 663e2a2122d30df27ac2800bf06056bcab46519e
+Updated tag 'v2.1.1' (was f7f0361)
+tag exit=0  v2.1.1 -> 663e2a2122d30df27ac2800bf06056bcab46519e
+### B3-restored start 2026-12-04T17:54:04Z
+status: pass
+arbitrumOne TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+arbitrumOne TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+arbitrumOne TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+arbitrumOne TAG v1.0.0: ok current=ea18f02330eb7afc1c70907f5dda957b33ab1626 anchored=ea18f02330eb7afc1c70907f5dda957b33ab1626
+arbitrumOne TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+arbitrumOne TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+arbitrumOne TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+arbitrumOne TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+arbitrumOne TAG v2.1.1: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+arbitrumOne SNAPSHOT main: missing_anchor (Configured network has no corresponding anchor)
+opMainnet TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+opMainnet TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+opMainnet TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+opMainnet TAG v1.0.0: missing_anchor (Configured network has no corresponding anchor)
+opMainnet TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+opMainnet TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+opMainnet TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+opMainnet TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+opMainnet TAG v2.1.1: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+opMainnet SNAPSHOT main: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=9bbb494a8d862b597e27bfd69f798ba6ce00fc41 (1 recorded snapshot in the branch history)
+zkSyncEra TAG v0.4.0-m4: ok current=bfc4700b1f0376c4a19722440a3c132fea20681b anchored=bfc4700b1f0376c4a19722440a3c132fea20681b
+zkSyncEra TAG v0.5.3: ok current=e38d5761e5dc96b7158183340d50c4a37aa123d2 anchored=e38d5761e5dc96b7158183340d50c4a37aa123d2
+zkSyncEra TAG v0.5.4: ok current=aad7d6a1daac99b3f8eb90ef925b8111ef078e37 anchored=aad7d6a1daac99b3f8eb90ef925b8111ef078e37
+zkSyncEra TAG v1.0.0: missing_anchor (Configured network has no corresponding anchor)
+zkSyncEra TAG v1.0.1: ok current=c292e36f7a3a2455432b4a3670807f4e133ed559 anchored=c292e36f7a3a2455432b4a3670807f4e133ed559
+zkSyncEra TAG v2.0.0: ok current=75c971aedf1c47fbf7509d6278ecc5f8ed64023c anchored=75c971aedf1c47fbf7509d6278ecc5f8ed64023c
+zkSyncEra TAG v2.0.1: ok current=ecd2d38017689efe3cedf01159a9b8032d06d521 anchored=ecd2d38017689efe3cedf01159a9b8032d06d521
+zkSyncEra TAG v2.1.0: ok current=661a28bb0bf70f29fd8acc97ed52be5879471cbd anchored=661a28bb0bf70f29fd8acc97ed52be5879471cbd
+zkSyncEra TAG v2.1.1: ok current=0846882c88e4092c857752f9a994e5a2fa4fc887 anchored=0846882c88e4092c857752f9a994e5a2fa4fc887
+zkSyncEra SNAPSHOT main: missing_anchor (Configured network has no corresponding anchor)
+### B3-restored exit=0 wall=169.1s end 2026-12-04T17:56:53Z

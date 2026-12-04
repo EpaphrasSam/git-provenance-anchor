@@ -1,6 +1,6 @@
 {
-  "collectedAt": "2026-12-03T20:03:45.540Z",
-  "version": "2.0.1",
+  "collectedAt": "2026-12-04T17:44:47.902Z",
+  "version": "2.1.1",
   "method": "Tagged repository tracks hello.txt and .provenance-manifest.json, which declares payload.txt. Artifacts add the generated file; verification reads the manifest inside each artifact. Stubbed on-chain tree hash. No live network.",
   "extraPath": "payload.txt",
   "extraA": {

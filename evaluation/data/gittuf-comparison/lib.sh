@@ -9,7 +9,9 @@ export CI_ADDR=0x70997970C51812dc3A010C7d01b50e0d17dc79C8
 export GIT_CONFIG_GLOBAL=<bench>/gitconfig GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_DATE="2026-12-02T00:00:00Z" GIT_COMMITTER_DATE="2026-12-02T00:00:00Z"
 
-gpa() { node $BENCH/gpa-repo/cli/bin/gpa.js "$@"; }
+# The published release: npm install git-provenance-anchor@2.1.1 in $BENCH/gpa211, with
+# deployments/benchLocal.json (written by deploy-local.js) linked into the installed package.
+gpa() { node $BENCH/gpa211/node_modules/git-provenance-anchor/cli/bin/gpa.js "$@"; }
 
 # run: print the command, then its output and exit code, so logs show exactly what ran.
 run() {

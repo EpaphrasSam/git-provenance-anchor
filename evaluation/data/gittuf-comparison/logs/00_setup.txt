@@ -1,6 +1,6 @@
 == fresh local chain + AnchorRegistry deploy ==
 {"jsonrpc":"2.0","id":1,"result":true}
-{"contract":"AnchorRegistry","address":"0x5FbDB2315678afecb367f032d93F642f64180aa3","network":"benchLocal","chainId":31337,"deployer":"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","transactionHash":"0x5f8c765e7133d4937db25218888a49aa52c679f1d0739efb8444ca5ecf91071b","blockNumber":1,"gasUsed":"859457","solcVersion":"0.8.28 (solcjs)","optimizer":{"enabled":true,"runs":200},"deployedAt":"2026-12-03T20:02:46.855Z","vm":"evm"}
+{"contract":"AnchorRegistry","address":"0x5FbDB2315678afecb367f032d93F642f64180aa3","network":"benchLocal","chainId":31337,"deployer":"0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","transactionHash":"0x5f8c765e7133d4937db25218888a49aa52c679f1d0739efb8444ca5ecf91071b","blockNumber":1,"gasUsed":"859457","solcVersion":"0.8.28 (solcjs)","optimizer":{"enabled":true,"runs":200},"deployedAt":"2026-12-04T17:44:01.399Z","vm":"evm"}
 == gittuf adoption (maintainer side) ==
 $ gittuf trust init -k ../keys/root
 [exit 0]
@@ -47,17 +47,17 @@ benchLocal: allowlistAdd 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 tx=0x5b2f02c
 [exit 0]
 $ gpa anchor --tag v1.0.0 --network benchLocal
 ref=v1.0.0 kind=TAG
-tree=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-bytes32=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
+tree=1b6fd90de181c922f13439e45860328843f1703a
+bytes32=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a
 anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
-  tx=0x21673144db377e9542e191087865925724abf3e015d356102de39eca15e2ddb1 status=1
+  tx=0x43cdefc26db1c45b2359c047bd292493bb1fe6ad3e978c31f1e91263a756788e status=1
 [exit 0]
 $ gpa anchor --tag v2.0.0 --network benchLocal
 ref=v2.0.0 kind=TAG
-tree=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
-bytes32=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+tree=88ff5cdf361628c57d36c562c44d669ac69c9eaf
+bytes32=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf
 anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
-  tx=0x14aaafa98fa9b75cd42d1cf8da27b7e34d0c297c1392aa37c32cc95af9c43356 status=1
+  tx=0x1ab3fba01ff3aed659d5e621cbc80c1ebd414b7ca30ba31be8b3cea25c8b8b1f status=1
 [exit 0]
 == baseline checks in maintainer repo ==
 $ gittuf verify-ref refs/tags/v1.0.0
@@ -68,21 +68,21 @@ $ gittuf verify-ref refs/heads/main
 [exit 0]
 $ gpa reverify --network benchLocal
 status: pass
-benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0: ok current=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal TAG v1.0.0: ok current=1b6fd90de181c922f13439e45860328843f1703a anchored=1b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0: ok current=88ff5cdf361628c57d36c562c44d669ac69c9eaf anchored=88ff5cdf361628c57d36c562c44d669ac69c9eaf
 [exit 0]
 $ gpa anchors --network benchLocal
-benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0 rev=1 tree=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf
 [exit 0]
-tree v1=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 v2=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
-commit v1=95e7fd6182b73d45933b2c4fa42658a142abfa5c v2=7c16ff930c9eb6aade475b1b4e058a1965e47b61
+tree v1=1b6fd90de181c922f13439e45860328843f1703a v2=88ff5cdf361628c57d36c562c44d669ac69c9eaf
+commit v1=2b00111bda5cbca6aedb94df7d75c57f5dddbc5e v2=d274d61adbf3e3033ba6770bad33ae053776af8c
 == chain snapshot for per-scenario reset ==
 0x6
 == RSL entries (newest first) ==
-3695b73 RSL Reference Entry
-4741f32 RSL Reference Entry
-1f3719e RSL Reference Entry
-70190a2 RSL Reference Entry
-17d41cb RSL Reference Entry
-80ad3fa RSL Reference Entry
+6d514bf RSL Reference Entry
+a549924 RSL Reference Entry
+6cab28c RSL Reference Entry
+831044d RSL Reference Entry
+72622dc RSL Reference Entry
+3b6a962 RSL Reference Entry

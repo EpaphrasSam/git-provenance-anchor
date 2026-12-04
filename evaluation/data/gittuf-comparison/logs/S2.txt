@@ -1,17 +1,17 @@
 ### S2 rollback: v2.0.0 repointed to the GENUINE, maintainer-signed v1.0.0 commit
-$ git tag -f v2.0.0 95e7fd6182b73d45933b2c4fa42658a142abfa5c
-Updated tag 'v2.0.0' (was 7c16ff9)
+$ git tag -f v2.0.0 2b00111bda5cbca6aedb94df7d75c57f5dddbc5e
+Updated tag 'v2.0.0' (was d274d61)
 [exit 0]
 $ git push -q --force origin refs/tags/v2.0.0
 [exit 0]
 --- does a plain signature check notice? ---
 $ git verify-commit refs/tags/v2.0.0
-Good "git" signature for maintainer@example.test with ECDSA key SHA256:nOjfFLRImMqMtkwIcY/53D96EZvGOQNdhVfOqPeEda8
+Good "git" signature for maintainer@example.test with ECDSA key SHA256:WNKcs/vt4JRy5qWwMsAmyu8eds16xashdUcsosomwvk
 [exit 0]
 --- consumer using gittuf (fresh gittuf clone) ---
 $ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
 [exit 0]
-v2.0.0 -> commit 95e7fd6182b73d45933b2c4fa42658a142abfa5c  content: app version 1
+v2.0.0 -> commit 2b00111bda5cbca6aedb94df7d75c57f5dddbc5e  content: app version 1
 $ gittuf verify-ref refs/tags/v1.0.0
 [exit 0]
 $ gittuf verify-ref refs/tags/v2.0.0
@@ -22,13 +22,13 @@ $ gittuf verify-ref refs/heads/main
 --- consumer using gpa (plain git clone, then reverify against the chain) ---
 $ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
 [exit 0]
-v2.0.0 -> commit 95e7fd6182b73d45933b2c4fa42658a142abfa5c  content: app version 1
+v2.0.0 -> commit 2b00111bda5cbca6aedb94df7d75c57f5dddbc5e  content: app version 1
 $ gpa reverify --network benchLocal --repo .
 status: fail
-benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0: moved current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal TAG v1.0.0: ok current=1b6fd90de181c922f13439e45860328843f1703a anchored=1b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0: moved current=1b6fd90de181c922f13439e45860328843f1703a anchored=88ff5cdf361628c57d36c562c44d669ac69c9eaf
 [exit 1]
 $ gpa anchors --network benchLocal
-benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0 rev=1 tree=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf
 [exit 0]

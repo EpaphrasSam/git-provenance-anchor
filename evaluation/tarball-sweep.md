@@ -1,5 +1,32 @@
 # Release tarball sweep
 
+## Final release, in WSL
+
+Run under Ubuntu in WSL (Linux 6.6, Git 2.43.0, Node 22.23.5) on the Linux
+filesystem, so executable bits and symbolic links survive extraction. Raw data:
+`data/tarball-sweep-wsl.json`.
+
+The sweep ran from the 2.1.0 checkout. `git diff v2.1.0 v2.1.1` is empty for every
+file it uses (the sweep script, `git-tree.ts`, `manifest.ts`, `chain.ts`, the
+sample-clone script and `fixtures/manifests/`), so the result is the 2.1.1 result.
+Re-running from the 2.1.1 checkout, the first five rows (cobra, requests, click,
+fzf, ripgrep) gave the same results before the run was stopped on a slow line.
+godotengine/godot-demo-projects and microsoft/fluentui-system-icons timed out on a
+slow connection in the main run, which the JSON records; both were downloaded
+again on a faster connection and matched.
+
+| Repository | Artifact | Result |
+| --- | --- | --- |
+| curl/curl | published release tarball | 43 undeclared additions with no manifest, 0 with the fixture manifest; 104 repository paths not shipped, so the tree differs |
+| libarchive/libarchive | published release tarball | 237 undeclared additions with no manifest, 0 with the fixture manifest; 30 repository paths not shipped, so the tree differs |
+| sharkdp/bat | generated archive | 92 paths missing, exactly its 92 submodules |
+| the other nine | generated archive | tree identical |
+
+The script stops counting a list at 200 entries, so `extraInArtifact` shows 200 for
+libarchive; `declaredByManifest` gives the full 237.
+
+## Earlier run on Windows
+
 Collected 2026-08-12. Raw data: `data/tarball-sweep.json`.
 Manifests used for the autotools rows:
 `fixtures/manifests/curl.provenance-manifest.json` and

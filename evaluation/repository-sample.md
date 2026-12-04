@@ -138,3 +138,27 @@ end-to-end usability result.
   A labelled LFS extra is in `lfs-supplement.md`. Yearly cadence remains unobserved.
 - `agreement` compares reconstruction against the object store. It does not
   exercise the on-chain path, which is covered separately.
+
+## Results with the published 2.1.1
+
+Run with the published `git-provenance-anchor` 2.1.1, on clones made by
+`sample-clone.sh` (all twelve at the commits above). Linux cloud workspace, local
+disk, Node 22, Git 2.43.0; best of three in-process `hashGitRef()` runs. Raw
+figures: `data/sample-results-2.1.1.json`.
+
+**Twelve of twelve match** `git rev-parse HEAD^{tree}`.
+
+| Repository | Files | MB | Best | Median |
+| --- | --- | --- | --- | --- |
+| spf13/cobra | 66 | 0.7 | 7 ms | 8.4 ms |
+| psf/requests | 129 | 4.4 | 6.8 ms | 7.7 ms |
+| pallets/click | 150 | 1.5 | 6.6 ms | 7.1 ms |
+| junegunn/fzf | 155 | 1.8 | 6.5 ms | 7.1 ms |
+| BurntSushi/ripgrep | 213 | 3.0 | 6.9 ms | 7.3 ms |
+| expressjs/express | 234 | 0.8 | 8.2 ms | 8.3 ms |
+| axios/axios | 456 | 3.4 | 9.2 ms | 11.5 ms |
+| sharkdp/bat | 974 | 7.6 | 20.6 ms | 29.3 ms |
+| libarchive/libarchive | 1,476 | 20.4 | 19 ms | 23.3 ms |
+| godotengine/godot-demo-projects | 4,018 | 312.8 | 52.5 ms | 59.2 ms |
+| curl/curl | 4,127 | 17.3 | 45.2 ms | 49.9 ms |
+| microsoft/fluentui-system-icons | 118,432 | 238.9 | 1,650.7 ms | 1,683.9 ms |

@@ -1,34 +1,34 @@
 ### S10 legitimate moving tag: maintainer keeps a major tag v2 that follows v2.x.y
 --- v2 was recorded first at v2.0.0, then re-recorded deliberately at v2.0.1 ---
-$ gpa anchor --tag v2 --tree-hash 0b02701873542c5fbd99cc729b6cf6d2ccc81f46 --network benchLocal
+$ gpa anchor --tag v2 --tree-hash 88ff5cdf361628c57d36c562c44d669ac69c9eaf --network benchLocal
 ref=v2 kind=TAG
-tree=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
-bytes32=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+tree=88ff5cdf361628c57d36c562c44d669ac69c9eaf
+bytes32=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf
 anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
-  tx=0xaac289ff20aca8104561f41b1be28be385ebe19592f081de4654b289379a98ae status=1
+  tx=0x7ece15c5837331f7c171f7a339cb4e0cac6d7dd8dd7e74868de559e6548142ec status=1
 [exit 0]
 $ gpa anchor --tag v2.0.1 --network benchLocal
 ref=v2.0.1 kind=TAG
-tree=d782cbee53e618fe1f4e093645f0d40253298738
-bytes32=0x000000000000000000000000d782cbee53e618fe1f4e093645f0d40253298738
+tree=9822932eba77d8ad0af3dd9cd084fccce6a90704
+bytes32=0x0000000000000000000000009822932eba77d8ad0af3dd9cd084fccce6a90704
 anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
-  tx=0xca573c2aa0a281d62671b06ee905c4e259008093216e8748b544f7d885fa3911 status=1
+  tx=0xe8a8ec27828a2bc20421c0da843fb3c0503bc2bc8c36f104820cd2632173a925 status=1
 [exit 0]
 $ gpa anchor --tag v2 --network benchLocal --allow-rerecord
 ref=v2 kind=TAG
-tree=d782cbee53e618fe1f4e093645f0d40253298738
-bytes32=0x000000000000000000000000d782cbee53e618fe1f4e093645f0d40253298738
+tree=9822932eba77d8ad0af3dd9cd084fccce6a90704
+bytes32=0x0000000000000000000000009822932eba77d8ad0af3dd9cd084fccce6a90704
 anchoring on benchLocal (0x5FbDB2315678afecb367f032d93F642f64180aa3)...
-  tx=0x656e04e1dcc8a87e39790d67d2f02d1242364204ae3f36e9b5a0b7956d6117c8 status=1
+  tx=0x84bfee49bfe55e16821a0ffac876d60a2de1e85e2e3bb88f4029d8c4b5cca78e status=1
 [exit 0]
 --- verifier that did not say v2 may move ---
 $ gpa verify --ref v2 --tag v2 --network benchLocal
 status: superseded
 project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
 tag: v2
-computed: d782cbee53e618fe1f4e093645f0d40253298738
-benchLocal: rev=2 treeMatch=true tree=0x000000000000000000000000d782cbee53e618fe1f4e093645f0d40253298738
-  history: 2 revisions; first=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 latest=d782cbee53e618fe1f4e093645f0d40253298738 matchesFirst=false
+computed: 9822932eba77d8ad0af3dd9cd084fccce6a90704
+benchLocal: rev=2 treeMatch=true tree=0x0000000000000000000000009822932eba77d8ad0af3dd9cd084fccce6a90704
+  history: 2 revisions; first=88ff5cdf361628c57d36c562c44d669ac69c9eaf latest=9822932eba77d8ad0af3dd9cd084fccce6a90704 matchesFirst=false
 The release record for v2 was written 2 times on benchLocal; the artifact matches only a later revision, not the first record
 [exit 1]
 --- verifier that accepts v2 as movable ---
@@ -36,15 +36,15 @@ $ gpa verify --ref v2 --tag v2 --network benchLocal --allow-moved v2
 status: pass
 project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
 tag: v2
-computed: d782cbee53e618fe1f4e093645f0d40253298738
-benchLocal: rev=2 treeMatch=true tree=0x000000000000000000000000d782cbee53e618fe1f4e093645f0d40253298738
-  history: 2 revisions; first=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 latest=d782cbee53e618fe1f4e093645f0d40253298738
+computed: 9822932eba77d8ad0af3dd9cd084fccce6a90704
+benchLocal: rev=2 treeMatch=true tree=0x0000000000000000000000009822932eba77d8ad0af3dd9cd084fccce6a90704
+  history: 2 revisions; first=88ff5cdf361628c57d36c562c44d669ac69c9eaf latest=9822932eba77d8ad0af3dd9cd084fccce6a90704
 Artifact tree hash matches the on-chain anchor; v2 was re-recorded and is accepted as movable (--allow-moved)
 [exit 0]
 $ gpa reverify --network benchLocal --repo . --allow-moved v2
 status: pass
-benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0: ok current=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
-benchLocal TAG v2: ok current=d782cbee53e618fe1f4e093645f0d40253298738 anchored=d782cbee53e618fe1f4e093645f0d40253298738
-benchLocal TAG v2.0.1: ok current=d782cbee53e618fe1f4e093645f0d40253298738 anchored=d782cbee53e618fe1f4e093645f0d40253298738
+benchLocal TAG v1.0.0: ok current=1b6fd90de181c922f13439e45860328843f1703a anchored=1b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0: ok current=88ff5cdf361628c57d36c562c44d669ac69c9eaf anchored=88ff5cdf361628c57d36c562c44d669ac69c9eaf
+benchLocal TAG v2: ok current=9822932eba77d8ad0af3dd9cd084fccce6a90704 anchored=9822932eba77d8ad0af3dd9cd084fccce6a90704
+benchLocal TAG v2.0.1: ok current=9822932eba77d8ad0af3dd9cd084fccce6a90704 anchored=9822932eba77d8ad0af3dd9cd084fccce6a90704
 [exit 0]

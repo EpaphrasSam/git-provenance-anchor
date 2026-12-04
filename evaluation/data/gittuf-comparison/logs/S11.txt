@@ -1,11 +1,11 @@
 ### S11 recording job re-runs on an unchanged release tag (idempotent, no second record)
 $ gpa anchor --tag v2.0.0 --network benchLocal
 ref=v2.0.0 kind=TAG
-tree=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
-bytes32=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+tree=88ff5cdf361628c57d36c562c44d669ac69c9eaf
+bytes32=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf
 benchLocal: v2.0.0 is already recorded with this tree (rev=1); skipping
 [exit 0]
 $ gpa anchors --network benchLocal --all
-benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7 block=4 tx=0x21673144db377e9542e191087865925724abf3e015d356102de39eca15e2ddb1
-benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46 block=5 tx=0x14aaafa98fa9b75cd42d1cf8da27b7e34d0c297c1392aa37c32cc95af9c43356
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a block=4 tx=0x43cdefc26db1c45b2359c047bd292493bb1fe6ad3e978c31f1e91263a756788e
+benchLocal TAG v2.0.0 rev=1 tree=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf block=5 tx=0x1ab3fba01ff3aed659d5e621cbc80c1ebd414b7ca30ba31be8b3cea25c8b8b1f
 [exit 0]

@@ -1,11 +1,11 @@
 {
-  "collectedAt": "2026-09-16T16:51:05.042Z",
-  "gitVersion": "git version 2.54.0.windows.1",
+  "collectedAt": "2026-12-04T17:44:51.089Z",
+  "gitVersion": "git version 2.43.0",
   "method": "Local Git fixtures, one SHA-1 and one SHA-256 object format. Same tree layout. In-process Hardhat AnchorRegistry. No live network, no private key.",
   "sha1": {
     "objectFormat": "sha1",
     "reportedFormat": "sha1",
-    "repo": "C:\\Users\\isine\\AppData\\Local\\Temp\\gpa-sha1-oyJt7t",
+    "repo": "/tmp/gpa-sha1-rWTRMa",
     "treeHex": "5b0a5752fc3490cbc1ed2d0f62a3dc3b6eb67dd6",
     "steps": [
       {
@@ -48,7 +48,7 @@
   "sha256": {
     "objectFormat": "sha256",
     "reportedFormat": "sha256",
-    "repo": "C:\\Users\\isine\\AppData\\Local\\Temp\\gpa-sha256-u4h19R",
+    "repo": "/tmp/gpa-sha256-vVdrMB",
     "treeHex": "74ee973ab3d9bc3a9960adc33a77ab809178286dc17b0775bd4f9f27a436135d",
     "steps": [
       {

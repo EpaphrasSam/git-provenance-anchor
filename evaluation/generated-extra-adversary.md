@@ -1,6 +1,6 @@
 # Generated files at declared paths
 
-Collected 2026-12-03 with `git-provenance-anchor` 2.0.1. Local fixture only.
+Collected 2026-12-04 with `git-provenance-anchor` 2.1.1. Local fixture only.
 Raw ledger: `data/generated-extra-adversary.json`.
 Reproduce: `npm run extras:adversary`. Stubbed on-chain tree hash. No live network.
 

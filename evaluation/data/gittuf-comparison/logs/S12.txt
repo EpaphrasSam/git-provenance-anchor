@@ -1,22 +1,22 @@
 ### S12 same tree recorded twice with different SBOMs (two CI platforms under 1.x, as for v1.0.1)
 --- a second record for v1.0.0, same tree, another SBOM hash, written straight to the contract ---
-written 0x9222a5f3829c23e0e255587b898084a3be53206736604c0a1ed24db452fa56e8
+written 0x61c37df56a3df1e6c90c95991e9d71ec85c78c1f1a8500b9703dd748f58dacdd
 $ gpa verify --ref v1.0.0 --tag v1.0.0 --network benchLocal
 status: pass
 project: 0xa0be898870e427c46dfc948bbdfd1e6e4634c818bf02bb5953bdaa2275e20f39
 tag: v1.0.0
-computed: 8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal: rev=2 treeMatch=true tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-  history: 2 revisions; first=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 latest=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 (same tree in every revision)
+computed: 1b6fd90de181c922f13439e45860328843f1703a
+benchLocal: rev=2 treeMatch=true tree=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a
+  history: 2 revisions; first=1b6fd90de181c922f13439e45860328843f1703a latest=1b6fd90de181c922f13439e45860328843f1703a (same tree in every revision)
 Artifact tree hash matches the on-chain anchor; the record was written 2 times on benchLocal, always with the same tree
 [exit 0]
 $ gpa reverify --network benchLocal --repo .
 status: pass
-benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0: ok current=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal TAG v1.0.0: ok current=1b6fd90de181c922f13439e45860328843f1703a anchored=1b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0: ok current=88ff5cdf361628c57d36c562c44d669ac69c9eaf anchored=88ff5cdf361628c57d36c562c44d669ac69c9eaf
 [exit 0]
 $ gpa anchors --network benchLocal --all
-benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7 block=4 tx=0x21673144db377e9542e191087865925724abf3e015d356102de39eca15e2ddb1
-benchLocal TAG v1.0.0 rev=2 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7 block=6 tx=0x9222a5f3829c23e0e255587b898084a3be53206736604c0a1ed24db452fa56e8
-benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46 block=5 tx=0x14aaafa98fa9b75cd42d1cf8da27b7e34d0c297c1392aa37c32cc95af9c43356
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a block=4 tx=0x43cdefc26db1c45b2359c047bd292493bb1fe6ad3e978c31f1e91263a756788e
+benchLocal TAG v1.0.0 rev=2 tree=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a block=6 tx=0x61c37df56a3df1e6c90c95991e9d71ec85c78c1f1a8500b9703dd748f58dacdd
+benchLocal TAG v2.0.0 rev=1 tree=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf block=5 tx=0x1ab3fba01ff3aed659d5e621cbc80c1ebd414b7ca30ba31be8b3cea25c8b8b1f
 [exit 0]

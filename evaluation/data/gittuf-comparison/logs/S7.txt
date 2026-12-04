@@ -5,7 +5,7 @@ $ git push -q origin main
 $ gittuf clone file://<work>/forge/proj.git <work>/consumer-gittuf
 Error: current state of Git reference does not match latest RSL entry
 [exit 1]
-v2.0.0 -> commit 7c16ff930c9eb6aade475b1b4e058a1965e47b61  content: app version 2
+v2.0.0 -> commit d274d61adbf3e3033ba6770bad33ae053776af8c  content: app version 2
 $ gittuf verify-ref refs/tags/v1.0.0
 [exit 0]
 $ gittuf verify-ref refs/tags/v2.0.0
@@ -16,13 +16,13 @@ Error: current state of Git reference does not match latest RSL entry
 --- consumer using gpa (plain git clone, then reverify against the chain) ---
 $ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
 [exit 0]
-v2.0.0 -> commit 7c16ff930c9eb6aade475b1b4e058a1965e47b61  content: app version 2
+v2.0.0 -> commit d274d61adbf3e3033ba6770bad33ae053776af8c  content: app version 2
 $ gpa reverify --network benchLocal --repo .
 status: pass
-benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0: ok current=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal TAG v1.0.0: ok current=1b6fd90de181c922f13439e45860328843f1703a anchored=1b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0: ok current=88ff5cdf361628c57d36c562c44d669ac69c9eaf anchored=88ff5cdf361628c57d36c562c44d669ac69c9eaf
 [exit 0]
 $ gpa anchors --network benchLocal
-benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0 rev=1 tree=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf
 [exit 0]

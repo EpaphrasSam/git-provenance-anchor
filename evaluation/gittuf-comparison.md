@@ -1,7 +1,7 @@
 # Comparison with gittuf on a shared bench
 
-Collected 2026-12-03 with `git-provenance-anchor` 2.0.1 and gittuf v0.18.0
-(Git 2.43.0, Node 22). Local only: a bare repository stands in for the forge and
+Collected 2026-12-04 with the published `git-provenance-anchor` 2.1.1 (npm) and
+gittuf v0.18.0 (Git 2.43.0, Node 22). Local only: a bare repository stands in for the forge and
 a Hardhat chain stands in for the Layer-2 networks. No live network.
 Scripts and raw output: `data/gittuf-comparison/` (one `logs/<scenario>.txt` per run).
 
@@ -51,8 +51,7 @@ where relevant, `gpa verify` (one tag or one archive).
 
 ### Release-record scenarios
 
-Every scenario in both tables except S12 gave the same outcomes on 2.0.0 and
-2.0.1; the logs are from 2.0.1. S12 is new in 2.0.1.
+The logs are from 2.1.1.
 
 | # | Scenario | Result |
 | --- | --- | --- |

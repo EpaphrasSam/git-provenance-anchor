@@ -18,17 +18,17 @@ $ git clone -q file://<work>/forge/proj.git <work>/consumer-gpa
 v2.0.0 -> commit MISSING  content: n/a
 $ gpa reverify --network benchLocal --repo .
 status: fail
-benchLocal TAG v1.0.0: ok current=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7 anchored=8f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0: missing_ref anchored=0b02701873542c5fbd99cc729b6cf6d2ccc81f46 (git rev-parse failed (windows): fatal: ambiguous argument 'v2.0.0^{tree}': unknown revision or path not in the working tree.
+benchLocal TAG v1.0.0: ok current=1b6fd90de181c922f13439e45860328843f1703a anchored=1b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0: missing_ref anchored=88ff5cdf361628c57d36c562c44d669ac69c9eaf (git rev-parse failed (windows): fatal: ambiguous argument 'v2.0.0^{tree}': unknown revision or path not in the working tree.
 Use '--' to separate paths from revisions, like this:
 'git <command> [<revision>...] -- [<file>...]'
 )
 [exit 1]
 $ gpa anchors --network benchLocal
-benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000008f0ee42bb3a10345ec7c7ac92c6504beda98edc7
-benchLocal TAG v2.0.0 rev=1 tree=0x0000000000000000000000000b02701873542c5fbd99cc729b6cf6d2ccc81f46
+benchLocal TAG v1.0.0 rev=1 tree=0x0000000000000000000000001b6fd90de181c922f13439e45860328843f1703a
+benchLocal TAG v2.0.0 rev=1 tree=0x00000000000000000000000088ff5cdf361628c57d36c562c44d669ac69c9eaf
 [exit 0]
 --- gittuf log entries mentioning v2.0.0, as a fresh user sees them ---
-3695b73 RSL Reference Entry
+6d514bf RSL Reference Entry
 ref: refs/tags/v2.0.0
-targetID: 7c16ff930c9eb6aade475b1b4e058a1965e47b61
+targetID: d274d61adbf3e3033ba6770bad33ae053776af8c

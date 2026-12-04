@@ -1,12 +1,12 @@
 # Git SHA-1 and SHA-256 object-format compatibility
 
-Collected 2026-09-16. Local fixtures only. Raw ledger:
+Collected 2026-12-04 with `git-provenance-anchor` 2.1.1. Local fixtures only. Raw ledger:
 `data/sha256-compat.json`.
 Reproduce: `npx hardhat run scripts/sha256-compat.ts --network hardhat`.
 
 Two temporary repositories with the same files (`README.md` and `src/main.txt`),
 one `git init --object-format=sha1` and one `--object-format=sha256`. Git
-2.54.0. The contract run uses in-process Hardhat, not a live network, and does
+2.43.0 on Linux. The contract run uses in-process Hardhat, not a live network, and does
 not change `v1.0.1`.
 
 SHA-1 was inherited from Git's default object format in the evaluated

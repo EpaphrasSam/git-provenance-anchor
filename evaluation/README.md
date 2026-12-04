@@ -68,6 +68,8 @@ operator tooling, not just documentation of this deployment.
 | `gittuf-comparison.md` | Both systems on one bench, fifteen attack scenarios plus five release-record scenarios: what each detects for a fresh clone | `bash evaluation/data/gittuf-comparison/00_setup.sh`, then the scenario scripts |
 | `git-native-enforcement.md` | Git itself refuses a moved, rolled-back or rewritten release tag on clone, fetch and push through its hooks; archives through `gpa download`; URL binding; which tools run the hook; public-network timings | `bash evaluation/data/git-native/setup.sh`, then `bash evaluation/data/git-native/scen.sh <scenario>` |
 | `release-2.0.1.md` | The 2.0.1 release recorded once on all three production networks by GitHub, confirmed by GitLab, with its SBOM kept on the release; live checks of `v2.0.1` and of `v2.0.0` with its SBOM | `gpa verify --ref v2.0.1 --tag v2.0.1 --network arbitrumOne --network opMainnet --network zkSyncEra` |
+| `release-2.1.0.md` | The 2.1.0 release recorded once on all three production networks by GitHub, confirmed by GitLab, with its SBOM kept on the release; the GitHub and GitLab URLs bound to the project; fees; live check of `v2.1.0` with its SBOM | `gpa verify --tag v2.1.0 --ref v2.1.0 --sbom sbom-v2.1.0.cdx.json --require-all-networks`; `gpa binding https://github.com/EpaphrasSam/git-provenance-anchor` |
+| `release-2.1.1.md` | The 2.1.1 release recorded once on all three production networks by GitHub, confirmed by GitLab, with its SBOM kept on the release; fees; live check of `v2.1.1` with its SBOM | `gpa verify --tag v2.1.1 --ref v2.1.1 --sbom sbom-v2.1.1.cdx.json --require-all-networks` |
 | `recording-step.md` | A second CI platform or a re-run on an already recorded tag skips the write and checks the tree only; a moved tag is still refused | `bash evaluation/data/recording-step/record-step.sh` on the bench |
 | `workflow-tamper-protection.md` | Which GitHub branch protection configuration actually prevents the anchoring workflow being edited, and which only appears to | manual `gh api` calls, recorded in the file |
 
@@ -92,6 +94,8 @@ operator tooling, not just documentation of this deployment.
 | `data/generated-extra-adversary.json` | Two-contents extra-path run behind `generated-extra-adversary.md` |
 | `data/ladisa-classification.csv` | `python3 evaluation/ladisa-classify.py`, one row per attack-tree node instance |
 | `data/sample-results.json` | per-repository measurements behind `repository-sample.md` |
+| `data/sample-results-2.1.1.json` | the same twelve repositories re-measured with the published 2.1.1 |
+| `data/tarball-sweep-wsl.json` | the release tarball sweep run in WSL, which holds for 2.1.1 (`tarball-sweep.md`) |
 | `data/rq2-ablation.csv` and `data/rq2-ablation.json` | `python3 evaluation/rq2-ablation.py`, one row per vector per policy |
 | `data/tarball-sweep.json` | `npm run sample:tarballs`; the script automatically applies the checked-in curl/libarchive fixtures to clean clones |
 | `data/control-row-diagnosis.json` | Windows vs Linux (WSL) local `git archive` → `hashArtifact` vs `hashGitRef` for the mode-loss control rows |
