@@ -24,7 +24,7 @@ demonstrations, not statistical measurement.
 
 | Row | Record |
 | --- | --- |
-| 1a, 2 | `tarball-sweep.md`, `data/tarball-sweep.json` |
+| 1a, 2 | `tarball-sweep.md`, `data/tarball-sweep-2.1.1.json` (2.1.1, WSL), `data/tarball-sweep.json` (earlier Windows run) |
 | 1b | `test/cli/verify-local.test.ts` |
 | 3a | `access-control.md`, `data/access-control.json` |
 | 3b | `workflow-tamper-protection.md` |

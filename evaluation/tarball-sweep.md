@@ -1,19 +1,14 @@
 # Release tarball sweep
 
-## Final release, in WSL
+## Final release (2.1.1), in WSL
 
-Run under Ubuntu in WSL (Linux 6.6, Git 2.43.0, Node 22.23.5) on the Linux
-filesystem, so executable bits and symbolic links survive extraction. Raw data:
-`data/tarball-sweep-wsl.json`.
-
-The sweep ran from the 2.1.0 checkout. `git diff v2.1.0 v2.1.1` is empty for every
-file it uses (the sweep script, `git-tree.ts`, `manifest.ts`, `chain.ts`, the
-sample-clone script and `fixtures/manifests/`), so the result is the 2.1.1 result.
-Re-running from the 2.1.1 checkout, the first five rows (cobra, requests, click,
-fzf, ripgrep) gave the same results before the run was stopped on a slow line.
-godotengine/godot-demo-projects and microsoft/fluentui-system-icons timed out on a
-slow connection in the main run, which the JSON records; both were downloaded
-again on a faster connection and matched.
+Run on 2026-12-05 from the `v2.1.1` checkout (`663e2a2`) under Ubuntu in WSL
+(Linux 6.6, Git 2.43.0, Node 22.23.5), on the Linux filesystem so executable bits
+and symbolic links survive extraction. `sample:clone` first confirmed all twelve
+sample commits. All twelve artifacts downloaded in a single run, with no retries.
+Raw data: `data/tarball-sweep-2.1.1.json`. The curl and libarchive rows were run a
+second time with their fixture manifests removed: `data/tarball-sweep-2.1.1-nomanifest-curl.json`
+and `data/tarball-sweep-2.1.1-nomanifest-libarchive.json`.
 
 | Repository | Artifact | Result |
 | --- | --- | --- |
@@ -24,6 +19,21 @@ again on a faster connection and matched.
 
 The script stops counting a list at 200 entries, so `extraInArtifact` shows 200 for
 libarchive; `declaredByManifest` gives the full 237.
+
+## Earlier run with 2.1.0, in WSL
+
+Run on 2026-12-04 from the `v2.1.0` checkout in the same WSL environment. Raw data:
+`data/tarball-sweep-wsl.json`. godotengine/godot-demo-projects and
+microsoft/fluentui-system-icons timed out on a slow connection in that run, which
+the JSON records; both were downloaded again on a faster connection and matched.
+
+The 2.1.1 run reproduces it. Ten of the twelve rows are identical in every field,
+including both tree hashes and every path list. The other two are godot-demo-projects
+and fluentui-system-icons, which the 2.1.0 file records as failed downloads; in the
+2.1.1 run both reproduce the anchored tree exactly. This is expected, because
+`git diff v2.1.0 v2.1.1` is empty for every file the sweep uses (the sweep script,
+`git-tree.ts`, `manifest.ts`, `chain.ts`, the sample-clone script and
+`fixtures/manifests/`).
 
 ## Earlier run on Windows
 

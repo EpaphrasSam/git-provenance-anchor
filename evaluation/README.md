@@ -95,7 +95,9 @@ operator tooling, not just documentation of this deployment.
 | `data/ladisa-classification.csv` | `python3 evaluation/ladisa-classify.py`, one row per attack-tree node instance |
 | `data/sample-results.json` | per-repository measurements behind `repository-sample.md` |
 | `data/sample-results-2.1.1.json` | the same twelve repositories re-measured with the published 2.1.1 |
-| `data/tarball-sweep-wsl.json` | the release tarball sweep run in WSL, which holds for 2.1.1 (`tarball-sweep.md`) |
+| `data/tarball-sweep-2.1.1.json` | the release tarball sweep run in WSL with the published 2.1.1, all twelve rows in one run (`tarball-sweep.md`) |
+| `data/tarball-sweep-2.1.1-nomanifest-curl.json` and `data/tarball-sweep-2.1.1-nomanifest-libarchive.json` | the curl and libarchive rows of that sweep with their fixture manifests removed |
+| `data/tarball-sweep-wsl.json` | the same sweep run in WSL with 2.1.0 (`tarball-sweep.md`) |
 | `data/rq2-ablation.csv` and `data/rq2-ablation.json` | `python3 evaluation/rq2-ablation.py`, one row per vector per policy |
 | `data/tarball-sweep.json` | `npm run sample:tarballs`; the script automatically applies the checked-in curl/libarchive fixtures to clean clones |
 | `data/control-row-diagnosis.json` | Windows vs Linux (WSL) local `git archive` → `hashArtifact` vs `hashGitRef` for the mode-loss control rows |
