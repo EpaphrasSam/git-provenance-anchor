@@ -5,23 +5,30 @@ command to reproduce each one. Where a figure came from an event that cannot be
 re-run, such as a transaction already mined or a CI run already finished, the
 transaction hash or run URL is recorded so it can be checked independently.
 
-The final release is npm `git-provenance-anchor@2.0.1`, tag `v2.0.1`. Each
-record says which release it measured. The registry contract, the tree hash and
-the SBOM hash are the same in every release from 1.0.0 to 2.0.1 (no change to
-`contracts/` or `cli/src/lib/git-tree.ts`), so the live deployments and the
-records of gas, cost, latency, throughput, access control and hash
-reconstruction hold for 2.0.1 as measured. 2.x changed the verifier, the
-recording command, the manifest and the CI templates. Records that depend on
-those were run on 2.0.1: `functional-validation.md` rows 5 and 6,
-`generated-extra-adversary.md`, `gittuf-comparison.md`, `recording-step.md`,
-`ladisa-coverage.md` and the template counts in `workflow-impact.md`.
+The final release is npm `git-provenance-anchor@2.1.1`, tag `v2.1.1` (commit
+`663e2a2122d30df27ac2800bf06056bcab46519e`, tree
+`0846882c88e4092c857752f9a994e5a2fa4fc887`). It is the release the MPhil thesis
+evaluates. Each record says which release it measured. The registry contract,
+the tree hash and the SBOM hash are the same in every release from 1.0.0 to
+2.1.1 (no change to `contracts/` or `cli/src/lib/git-tree.ts`), so the live
+deployments and the records of gas, cost, latency, throughput, access control
+and hash reconstruction hold for 2.1.1 as measured.
 
-2.1.0 adds the Git hooks, `gpa clone`, `gpa download` and the repository URL
+2.x changed the verifier, the recording command, the manifest and the CI
+templates. The records that depend on those were re-run with the published
+2.1.1: `release-2.1.1.md`, `functional-validation.md` (rows 1a, 1b, 2, 4, 5 and
+6), `tarball-sweep.md`, `tag-retargeting.md`, `repository-sample.md`,
+`sha256-compat.md`, `lfs-supplement.md`, `generated-extra-adversary.md`,
+`ladisa-coverage.md`, `gittuf-comparison.md` and `git-native-enforcement.md`.
+`recording-step.md` and the template counts in `workflow-impact.md` were taken on
+2.0.1; "Figures reported in the thesis" below gives the counts for 2.1.1.
+
+2.1.0 added the Git hooks, `gpa clone`, `gpa download` and the repository URL
 binding (`git-native-enforcement.md`). It also reads the manifest from the ref
 itself in `verify --ref`, and no longer fails a tag that some configured
 network has not recorded when every network holding a record agrees
-(`--require-all-networks` keeps the earlier rule). The records above are not
-affected: every tag they check is recorded on every network they read.
+(`--require-all-networks` keeps the earlier rule). 2.1.1 is the release those
+features were evaluated with.
 
 The earlier live records name `v1.0.1` (commit
 `505671a747ad353ca197401ed845fa472ac728df`, tree
@@ -34,6 +41,47 @@ missing anchor on any configured network.
 
 If you deploy your own registry, the scripts here work against it too. They are
 operator tooling, not just documentation of this deployment.
+
+## Figures reported in the thesis
+
+The thesis keeps only identifiers in its appendix (release, deployments, the
+transactions behind the cost results) and points here for commands and data.
+Two of its figures are not produced directly by a single command above, and its
+identifiers are spread across several records.
+
+**Yearly cost priced with the 2.1.1 gas.** `data/fee-history.json` and
+`fee-distribution.md` were computed with the gas of the `v1.0.1` revision-1
+receipts (`anchorGasUnits`: 100,095 on Arbitrum One, 99,512 on OP Mainnet,
+125,161 EraVM gas on zkSync Era). The thesis prices the gas of the `v2.1.1`
+record instead (102,546, 99,524 and 127,984, from `release-2.1.1.md`) at the same
+365 daily blocks, with the same formula. To reproduce it, copy
+`data/fee-history.json` to `data/fee-history-2.1.1-gas.json`, set its
+`anchorGasUnits` to those three values, and run
+`npx ts-node --transpile-only scripts/fee-analyse.ts --in fee-history-2.1.1-gas.json --out fee-2.1.1-gas-out.json --eth-usd 1900`.
+The result, which the thesis reports:
+
+| Network | Median | Highest day |
+| --- | --- | --- |
+| Arbitrum One | 2.0509e-6 ETH ($0.0039) | 2.1531e-5 ETH ($0.0409) |
+| OP Mainnet | 1.0183e-7 ETH ($0.00019) | 1.2590e-7 ETH ($0.00024) |
+| zkSync Era | 5.7913e-6 ETH ($0.0110) | 5.7913e-6 ETH ($0.0110) |
+
+The two gas sets differ by under 3 per cent.
+
+**Template line counts.** `workflow-impact.md` counts the 2.0.1 templates. The
+2.1.1 templates differ only in the pinned package version, plus two lines
+(`GIT_DEPTH: "0"`) in the GitLab re-verification template. Counting lines that
+are neither blank nor comments, 2.1.1 has: GitHub release template 100, GitLab
+release template 45, snapshot templates 55 (GitHub) and 21 (GitLab),
+re-verification templates 25 (GitHub) and 15 (GitLab). Check with
+`git show v2.1.1:workflows/<file> | grep -v '^\s*$' | grep -v '^\s*#' | wc -l`.
+
+**Where each identifier is recorded.** The `v2.1.1` record transactions and CI
+runs are in `release-2.1.1.md`; the GitHub and GitLab URL bindings, made with
+2.1.0 and still in force, in `release-2.1.0.md`; the `v1.0.1` records and the
+GitHub and GitLab runs that wrote its two revisions in `mainnet.md`; the paid
+Ethereum comparator in `ethereum-mainnet.md`; deployment transactions in
+`deployments/`.
 
 ## Records
 
