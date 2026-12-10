@@ -19,7 +19,9 @@ templates. The records that depend on those were re-run with the published
 2.1.1: `release-2.1.1.md`, `functional-validation.md` (rows 1a, 1b, 2, 4, 5 and
 6), `tarball-sweep.md`, `tag-retargeting.md`, `repository-sample.md`,
 `sha256-compat.md`, `lfs-supplement.md`, `generated-extra-adversary.md`,
-`ladisa-coverage.md`, `gittuf-comparison.md` and `git-native-enforcement.md`.
+`ladisa-coverage.md`, `gittuf-comparison.md` and the local bench in
+`git-native-enforcement.md`. Its public-network clones were taken with the hook as
+it stood before 2.1.1, which makes the same tag comparison under the same rules.
 `recording-step.md` and the template counts in `workflow-impact.md` were taken on
 2.0.1; "Figures reported in the thesis" below gives the counts for 2.1.1.
 
